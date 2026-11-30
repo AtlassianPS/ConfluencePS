@@ -1,5 +1,12 @@
 # AI Instructions for ConfluencePS
 
+Release operators may select stable, alpha, or beta in the pinned shared workflow.
+Dispatch from `master`; use `prerelease_branch` to package another branch for alpha/beta.
+Follow the Standards ReleaseBlueprint for exact candidate provisioning and recovery.
+Major-base candidates require fresh human confirmation naming this repository and major version.
+Keep stable acquisition as the default; retain temporary shared-session tooling until
+replacement integration tests and a compatible stable Configuration prerequisite pass.
+
 > **Single source of truth for AI coding assistants.**
 > Tool-specific entry-point files in this repository reference this file.
 
@@ -116,6 +123,7 @@ Before merging: ensure the Windows PowerShell 5.1 CI test job is green.
 - `.github/workflows/integration_tests.yml` runs full integration suites weekly (Cloud + Dockerized Data Center) and by manual dispatch.
 - `.github/workflows/release_intent.yml` validates release labels and changelog fragments.
 - `.github/workflows/continuous_release.yml` delegates release orchestration to the pinned reusable Standards workflow.
+- A merge to `master` starts no release while the repository variable `CONFLUENCEPS_CD_ENABLED` is not `true` (see `.github/ai-context/releasing.md`).
 - `.github/ai-context/releasing.md` keeps ConfluencePS-specific release steps and links to the canonical AtlassianPS Standards release blueprint.
 - Branch protection requires both `CI Result` and `Release Intent` before merge.
 - For instruction-only changes, run local validation before opening/updating a PR.
