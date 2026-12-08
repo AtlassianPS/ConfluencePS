@@ -47,7 +47,7 @@
             "suppressTaskName": true,
             "isTestCommand": true,
             "args": [
-                "Write-Host 'Invoking Pester'; Get-Module Pester | Remove-Module -Force -ErrorAction SilentlyContinue; Import-Module Pester -MinimumVersion '6.2.0' -MaximumVersion '6.999' -Force -ErrorAction Stop; Invoke-Pester;",
+                "Write-Host 'Invoking Build and Test'; Invoke-Build -Task Build, Test;",
                 "Invoke-Command { Write-Host 'Completed Test task in task runner.' }"
             ],
             "problemMatcher": "$pester"

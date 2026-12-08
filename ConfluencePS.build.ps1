@@ -134,7 +134,7 @@ Task Lint {
     Remove-Item "Test*.xml" -Force -ErrorAction SilentlyContinue
 
     Get-Module Pester | Remove-Module -Force -ErrorAction SilentlyContinue
-    Import-Module Pester -MinimumVersion '6.2.0' -MaximumVersion '6.999' -Force -ErrorAction Stop
+    Get-Dependency | Where-Object { $_.Name -eq 'Pester' } | Import-Module -Force -ErrorAction Stop
 
     $styleConfig = New-PesterConfiguration -Hashtable @{
         Run    = @{
@@ -478,7 +478,7 @@ Task Test {
     Remove-Module $env:BHProjectName -ErrorAction SilentlyContinue
 
     Get-Module Pester | Remove-Module -Force -ErrorAction SilentlyContinue
-    Import-Module Pester -MinimumVersion '6.2.0' -MaximumVersion '6.999' -Force -ErrorAction Stop
+    Get-Dependency | Where-Object { $_.Name -eq 'Pester' } | Import-Module -Force -ErrorAction Stop
 
     # Skip integration test files at discovery time so normal Test runs do
     # not execute setup blocks or require integration credentials.
