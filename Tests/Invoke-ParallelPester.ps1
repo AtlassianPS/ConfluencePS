@@ -81,8 +81,7 @@ try {
     }
 
     Import-Module (Join-Path $projectRoot 'Tools/BuildTools.psm1') -Force -ErrorAction Stop
-    Get-Module Pester | Remove-Module -Force -ErrorAction SilentlyContinue
-    Get-Dependency | Where-Object { $_.Name -eq 'Pester' } | Import-Module -Force -ErrorAction Stop
+    Import-PinnedPester
     Set-Location $projectRoot
 
     $config = New-PesterConfiguration

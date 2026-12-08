@@ -41,16 +41,6 @@
                 "Write-Host 'Invoking platyPS'; New-ExternalHelp -Path .\\docs\\en-US -OutputPath .\\ConfluencePS\\en-US -Force;",
                 "Invoke-Command { Write-Host 'Completed Build task in task runner.' }"
             ]
-        },
-        {
-            "taskName": "Test",
-            "suppressTaskName": true,
-            "isTestCommand": true,
-            "args": [
-                "Write-Host 'Invoking Build and Test'; Invoke-Build -Task Build, Test;",
-                "Invoke-Command { Write-Host 'Completed Test task in task runner.' }"
-            ],
-            "problemMatcher": "$pester"
         }
     ]
 }
