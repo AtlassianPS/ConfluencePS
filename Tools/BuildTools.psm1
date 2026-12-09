@@ -54,6 +54,18 @@ function Get-Dependency {
     $RequiredModules
 }
 
+function Import-PinnedPester {
+    [CmdletBinding()]
+    param()
+
+    $pester = Get-Dependency | Where-Object { $_.Name -eq 'Pester' }
+    Assert-True ([Bool]$pester) "Pester is missing from Tools/build.requirements.psd1."
+
+    Get-Module Pester | Remove-Module -Force -ErrorAction SilentlyContinue
+    # -Global: from inside this module, Import-Module would otherwise load Pester only into the module's own scope.
+    Import-Module -FullyQualifiedName $pester -Force -Global -ErrorAction Stop
+}
+
 function Install-Dependency {
     [CmdletBinding()]
     param(
