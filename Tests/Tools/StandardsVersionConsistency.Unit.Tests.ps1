@@ -30,8 +30,8 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
             $match.Groups['ref'].Value | Should -Match '^[0-9a-f]{40}$' -Because $match.Value
             $match.Groups['version'].Value | Should -Be $script:standardsVersion -Because $match.Value
         }
-        @($matches | ForEach-Object { $_.Groups['ref'].Value } | Select-Object -Unique).Count |
-            Should -Be 1
+        @($matches | ForEach-Object { $_.Groups['ref'].Value } | Select-Object -Unique) |
+            Should -HaveCount 1
     }
 
     It 'reads the Standards version from build.requirements in build and setup tools' {
