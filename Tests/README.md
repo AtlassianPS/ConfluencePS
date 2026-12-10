@@ -4,7 +4,7 @@ This guide explains the test layout used by ConfluencePS.
 
 ## Test Structure
 
-ConfluencePS uses Pester 6.2.0 through the 6.x line for new and modernized tests.
+ConfluencePS uses the Pester version pinned in `Tools/build.requirements.psd1`.
 Tests are organized to mirror the module structure:
 
 - `Tests/Functions/Public/` contains unit tests for exported cmdlets in `ConfluencePS/Public/`.

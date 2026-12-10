@@ -1,10 +1,9 @@
-﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.2.0"; MaximumVersion = "6.999" }
+﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.3.0"; MaximumVersion = "6.999" }
 
 Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
     BeforeAll {
         . "$PSScriptRoot/../Helpers/TestTools.ps1"
         $script:projectRoot = Resolve-ProjectRoot
-        $script:standardsActionSha = '7efc986344a4e8c4ffb108d5e3b69f45ef3857c4'
 
         $requirements = Import-PowerShellDataFile -Path (Join-Path $script:projectRoot 'Tools/build.requirements.psd1')
         $standardsRequirement = $requirements |
@@ -13,21 +12,26 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
         $script:standardsVersion = [string]$standardsRequirement.RequiredVersion
     }
 
-    It 'pins every Standards workflow dependency to the released build dependency' {
+    # Renovate moves the workflow pins and the build pin in one pull request,
+    # but the GitHub tag and the Gallery release can clear the release-age wait on different days,
+    # so a pull request can arrive with only one of them moved.
+    It 'pins every Standards workflow dependency to one commit of the released build dependency' {
         $workflowRoot = Join-Path $script:projectRoot '.github/workflows'
         $matches = foreach ($workflow in Get-ChildItem $workflowRoot -Filter '*.yml') {
             $content = Get-Content -LiteralPath $workflow.FullName -Raw
             [regex]::Matches(
                 $content,
-                'AtlassianPS/AtlassianPS\.Standards/\.github/(?:actions/[^\s@]+|workflows/module_release\.yml)@(?<sha>[0-9a-f]{40})\s+#\s+v(?<version>\d+\.\d+\.\d+)'
+                'AtlassianPS/AtlassianPS\.Standards/[^\s@]+@(?<ref>\S+)(?:[^\S\r\n]+#[^\S\r\n]+v(?<version>\S+))?'
             )
         }
 
         @($matches).Count | Should -BeGreaterThan 0
-        @($matches | ForEach-Object { $_.Groups['sha'].Value } | Select-Object -Unique) |
-            Should -Be @($script:standardsActionSha)
-        @($matches | ForEach-Object { $_.Groups['version'].Value } | Select-Object -Unique) |
-            Should -Be @($script:standardsVersion)
+        foreach ($match in $matches) {
+            $match.Groups['ref'].Value | Should -Match '^[0-9a-f]{40}$' -Because $match.Value
+            $match.Groups['version'].Value | Should -Be $script:standardsVersion -Because $match.Value
+        }
+        @($matches | ForEach-Object { $_.Groups['ref'].Value } | Select-Object -Unique) |
+            Should -HaveCount 1
     }
 
     It 'reads the Standards version from build.requirements in build and setup tools' {

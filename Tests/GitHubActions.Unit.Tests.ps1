@@ -1,4 +1,4 @@
-﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.2.0"; MaximumVersion = "6.999" }
+﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.3.0"; MaximumVersion = "6.999" }
 
 Describe 'GitHub Actions release contract' -Tag Unit {
     BeforeAll {
@@ -82,14 +82,5 @@ Describe 'GitHub Actions release contract' -Tag Unit {
         $buildScript | Should -Match 'Task SetSourceVersion'
         $buildScript | Should -Match 'Task VerifyReleaseArtifact'
         $buildScript | Should -Not -Match '(?m)^Task Publish\b|PSGalleryAPIKey'
-    }
-
-    It 'labels future Dependabot updates as non-releasing changes' {
-        $dependabot = Get-Content (Join-Path $script:projectRoot '.github/dependabot.yml') -Raw
-
-        $dependabot | Should -Match '(?m)^\s+- dependencies\r?$'
-        $dependabot | Should -Match '(?m)^\s+- github_actions\r?$'
-        $dependabot | Should -Match '(?m)^\s+- "release:none"\r?$'
-        $dependabot | Should -Match 'ignore:[\s\S]+dependency-name:\s*"AtlassianPS/AtlassianPS\.Standards\*"'
     }
 }

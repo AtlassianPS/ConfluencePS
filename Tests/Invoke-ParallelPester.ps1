@@ -80,8 +80,8 @@ try {
         Read-DotEnvFile -Path (Join-Path $projectRoot '.env') -ExcludeName (Get-DotEnvExcludedName)
     }
 
-    Get-Module Pester | Remove-Module -Force -ErrorAction SilentlyContinue
-    Import-Module Pester -MinimumVersion '6.2.0' -MaximumVersion '6.999' -Force -ErrorAction Stop
+    Import-Module (Join-Path $projectRoot 'Tools/BuildTools.psm1') -Force -ErrorAction Stop
+    Import-PinnedPester
     Set-Location $projectRoot
 
     $config = New-PesterConfiguration
