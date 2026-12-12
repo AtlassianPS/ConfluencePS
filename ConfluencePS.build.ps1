@@ -71,7 +71,7 @@ function Initialize-BuildEnvironmentInfo {
 
 function Ensure-PSScriptAnalyzerSettings {
     $settingsPath = Join-Path $PSScriptRoot 'PSScriptAnalyzerSettings.psd1'
-    Assert-True (Test-Path $settingsPath) "Missing PSScriptAnalyzer settings at '$settingsPath'. Run ./Tools/setup.ps1 or restore the file."
+    Assert-True (Test-Path $settingsPath) "Missing PSScriptAnalyzer settings at '$settingsPath'. Run ./Tools/setup.ps1."
 }
 
 Ensure-PSScriptAnalyzerSettings
