@@ -24,7 +24,7 @@ After a releasing pull request merges, and while `CONFLUENCEPS_CD_ENABLED` is `t
 1. CI validates the merged commit.
 2. The shared workflow reconciles merged release intent and commits the next version and changelog.
 3. CI builds and tests that exact release candidate on every supported platform.
-4. The shared workflow tags the tested commit, publishes it to PSGallery, creates the GitHub release, and notifies the homepage repository.
+4. The shared workflow tags the tested commit, publishes it to PSGallery, and creates the GitHub release.
 
 For a lasting release failure, merge a reviewed fix and publish the next version.
 Do not delete or recreate tags or PSGallery versions.
