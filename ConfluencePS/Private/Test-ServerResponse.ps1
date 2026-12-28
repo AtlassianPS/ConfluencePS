@@ -9,7 +9,9 @@
 
         [Int32]$RetryCount = 0,
 
-        [Int32]$MaxRetries = 3
+        [Int32]$MaxRetries = 3,
+
+        [Switch]$IsCloudApiV2
     )
 
     process {
@@ -18,8 +20,8 @@
         }
 
         $statusCode = [int]$InputObject.StatusCode
-        # Cloud rejects the removal of content that it is still processing, for example right after an upload
-        $isTemporaryConflict = ($statusCode -eq 409) -and ($Method -eq [Microsoft.PowerShell.Commands.WebRequestMethod]::Delete)
+        # Cloud REST API v2 rejects the removal of content that it is still processing, for example right after an upload
+        $isTemporaryConflict = $IsCloudApiV2 -and ($statusCode -eq 409) -and ($Method -eq [Microsoft.PowerShell.Commands.WebRequestMethod]::Delete)
         if (($statusCode -notin @(429, 503)) -and -not $isTemporaryConflict) {
             return
         }

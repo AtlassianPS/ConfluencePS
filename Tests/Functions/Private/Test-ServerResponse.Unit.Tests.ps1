@@ -64,11 +64,12 @@ InModuleScope ConfluencePS {
             } -Exactly -Times 1 -Scope It
         }
 
-        It "retries a conflict only when content is removed" {
+        It "retries a conflict only when content is removed with the Cloud REST API v2" {
             $response = [PSCustomObject]@{ StatusCode = 409 }
 
-            Test-ServerResponse -InputObject $response -Method Delete -WarningAction SilentlyContinue | Should -BeTrue
-            Test-ServerResponse -InputObject $response -Method Put | Should -BeNullOrEmpty
+            Test-ServerResponse -InputObject $response -Method Delete -IsCloudApiV2 -WarningAction SilentlyContinue | Should -BeTrue
+            Test-ServerResponse -InputObject $response -Method Delete | Should -BeNullOrEmpty
+            Test-ServerResponse -InputObject $response -Method Put -IsCloudApiV2 | Should -BeNullOrEmpty
             Should -Invoke -CommandName Start-Sleep -ModuleName ConfluencePS -Exactly -Times 1 -Scope It
         }
 

@@ -247,7 +247,7 @@
             # Test response Headers if Confluence requires a CAPTCHA
             Test-Captcha -InputObject $webResponse
 
-            $shouldRetry = Test-ServerResponse -InputObject $webResponse -Method $Method -RetryCount $retryCount -MaxRetries $maxRetries
+            $shouldRetry = Test-ServerResponse -InputObject $webResponse -Method $Method -RetryCount $retryCount -MaxRetries $maxRetries -IsCloudApiV2:$isCloudApiV2
             if ($shouldRetry) {
                 $retryCount++
             }

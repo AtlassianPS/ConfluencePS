@@ -314,6 +314,20 @@ namespace ConfluencePS.Tests {
             } -Exactly -Times 1 -Scope It
         }
 
+        It "sends a DELETE that meets a conflict <Times> time(s) to <Uri>" -TestCases @(
+            @{ Uri = "https://tenant.atlassian.net/wiki/api/v2/attachments/1"; Times = 4 }
+            @{ Uri = "https://confluence.example.com/rest/api/content/1"; Times = 1 }
+        ) {
+            Mock Invoke-WebRequest -ModuleName ConfluencePS {
+                New-FakeWebResponse -StatusCode 409 -Json '{"message":"conflict"}'
+            }
+
+            { Invoke-Method -Uri $Uri -Method Delete -ErrorAction Stop -WarningAction SilentlyContinue } |
+                Should -Throw -ErrorId "InvalidResponse.Status409*"
+
+            Should -Invoke -CommandName Invoke-WebRequest -ModuleName ConfluencePS -Exactly -Times $Times -Scope It
+        }
+
         It "does not retry non-idempotent methods by default" {
             Mock Invoke-WebRequest -ModuleName ConfluencePS {
                 New-FakeWebResponse -StatusCode 429 -Json '{"message":"rate limited"}' -Headers @{ "Retry-After" = "1" }
