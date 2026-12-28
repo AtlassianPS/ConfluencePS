@@ -108,7 +108,7 @@
         # Search is only available in v1, also on Cloud
         if (-not ($Label -or $Query)) {
             $authentication = Copy-CommonParameter -InputObject $PSBoundParameters
-            $cloudApiUri = Resolve-CloudApiUri @authentication -ApiUri $ApiUri
+            $cloudApiUri = Resolve-CloudApiUri -ApiUri $ApiUri
         }
         if ($cloudApiUri) {
             $spaceCache = @{}

@@ -64,7 +64,7 @@
         #this is the splat hashtable that passes the auth and uri to calls but not Invoke-Method, i.e. Get-Page
         $authAndApiUri = Copy-CommonParameter -InputObject $PSBoundParameters -AdditionalParameter "ApiUri"
         $authentication = Copy-CommonParameter -InputObject $PSBoundParameters
-        $cloudApiUri = Resolve-CloudApiUri @authAndApiUri
+        $cloudApiUri = Resolve-CloudApiUri -ApiUri $ApiUri
     }
 
     PROCESS {

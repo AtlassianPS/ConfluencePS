@@ -11,6 +11,7 @@
 
         [Int32]$MaxRetries = 3,
 
+        # The request went to the Cloud REST API v2
         [Switch]$IsCloudApiV2
     )
 

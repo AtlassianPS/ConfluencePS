@@ -38,8 +38,7 @@
 
         $resourceApi = "$ApiUri/content/{0}/label"
 
-        $authAndApiUri = Copy-CommonParameter -InputObject $PSBoundParameters -AdditionalParameter "ApiUri"
-        if ($cloudApiUri = Resolve-CloudApiUri @authAndApiUri) {
+        if ($cloudApiUri = Resolve-CloudApiUri -ApiUri $ApiUri) {
             $resourceApi = "$cloudApiUri/pages/{0}/labels"
             $PageSize = [Math]::Min($PageSize, 250)
         }
@@ -72,6 +71,7 @@
                 $InputObject = $_
             }
             else {
+                $authAndApiUri = Copy-CommonParameter -InputObject $PSBoundParameters -AdditionalParameter "ApiUri"
                 $InputObject = Get-Page -PageID $_page @authAndApiUri
             }
             $iwParameters["Uri"] = $resourceApi -f $_page

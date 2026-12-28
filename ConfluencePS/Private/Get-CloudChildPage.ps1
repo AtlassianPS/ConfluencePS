@@ -14,25 +14,32 @@
         [Parameter( Mandatory = $true )]
         [String]$CloudApiUri,
 
+        # Email address and API token; passed on to every request
         [Parameter( Mandatory = $false )]
         [PSCredential]$Credential,
 
+        # Token for bearer authentication; passed on to every request
         [Parameter( Mandatory = $false )]
         [String]
         $PersonalAccessToken,
 
+        # Client certificate; passed on to every request
         [Parameter( Mandatory = $false )]
         [ValidateNotNull()]
         [System.Security.Cryptography.X509Certificates.X509Certificate]
         $Certificate,
 
+        # Page whose children are returned
         [Parameter( Mandatory = $true )]
         [UInt64]$PageID,
 
+        # Return the pages of all levels below the page, not only its direct children
         [Switch]$Recurse,
 
+        # Number of pages to fetch with one request; the server allows up to 250
         [UInt32]$PageSize = 25,
 
+        # Leave out the body of the pages
         [Switch]$ExcludePageBody
     )
 

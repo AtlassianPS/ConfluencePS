@@ -5,50 +5,19 @@
 
     .DESCRIPTION
     Atlassian removed several v1 endpoints from Confluence Cloud. Data Center only has v1.
+
+    The host name is enough to recognize Cloud: a custom domain does not accept API tokens.
+    See https://jira.atlassian.com/browse/AX-649
     #>
     [CmdletBinding()]
     [OutputType([String])]
     param (
+        # Root of the REST API v1, as the commands get it in their parameter `-ApiUri`
         [Parameter( Mandatory = $true )]
-        [Uri]$ApiUri,
-
-        [Parameter( Mandatory = $false )]
-        [PSCredential]$Credential,
-
-        [Parameter( Mandatory = $false )]
-        [String]
-        $PersonalAccessToken,
-
-        [Parameter( Mandatory = $false )]
-        [ValidateNotNull()]
-        [System.Security.Cryptography.X509Certificates.X509Certificate]
-        $Certificate
+        [Uri]$ApiUri
     )
 
-    # Cloud always has the context path `/wiki`, but Data Center can use it as well
-    if ($ApiUri.AbsolutePath -notmatch '/wiki/rest/api/?$') { return }
-
-    if ($ApiUri.Host -match '(^|\.)atlassian\.net$|^api\.atlassian\.com$') {
-        $isCloud = $true
-    }
-    else {
-        if (-not $script:cloudApiCache) { $script:cloudApiCache = @{} }
-
-        if (-not $script:cloudApiCache.ContainsKey($ApiUri.AbsoluteUri)) {
-            try {
-                $serverInfo = Get-ServerInformation @PSBoundParameters -ErrorAction Stop -WarningAction SilentlyContinue
-                if ($serverInfo.DeploymentType) {
-                    $script:cloudApiCache[$ApiUri.AbsoluteUri] = $serverInfo.DeploymentType -eq 'Cloud'
-                }
-            }
-            catch {
-                Write-Verbose "[$($MyInvocation.MyCommand.Name)] Server information unavailable; assuming Data Center"
-            }
-        }
-        $isCloud = $script:cloudApiCache[$ApiUri.AbsoluteUri]
-    }
-
-    if ($isCloud) {
+    if ($ApiUri.Host -match '\.atlassian\.net$|^api\.atlassian\.com$') {
         $ApiUri.AbsoluteUri -replace '/rest/api/?$', '/api/v2'
     }
 }

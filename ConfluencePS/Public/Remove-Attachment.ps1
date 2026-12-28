@@ -33,8 +33,7 @@
 
         $resourceApi = "$ApiUri/content/{0}"
 
-        $authAndApiUri = Copy-CommonParameter -InputObject $PSBoundParameters -AdditionalParameter "ApiUri"
-        if ($cloudApiUri = Resolve-CloudApiUri @authAndApiUri) {
+        if ($cloudApiUri = Resolve-CloudApiUri -ApiUri $ApiUri) {
             $resourceApi = "$cloudApiUri/attachments/{0}"
         }
     }

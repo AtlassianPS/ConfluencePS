@@ -62,7 +62,7 @@
 
         $authAndApiUri = Copy-CommonParameter -InputObject $PSBoundParameters -AdditionalParameter "ApiUri"
         $authentication = Copy-CommonParameter -InputObject $PSBoundParameters
-        $cloudApiUri = Resolve-CloudApiUri @authAndApiUri
+        $cloudApiUri = Resolve-CloudApiUri -ApiUri $ApiUri
         # If -Convert is flagged, call ConvertTo-ConfluenceStorageFormat against the -Body
         if ($Convert) {
             Write-Verbose '[$($MyInvocation.MyCommand.Name)] -Convert flag active; converting content to Confluence storage format'

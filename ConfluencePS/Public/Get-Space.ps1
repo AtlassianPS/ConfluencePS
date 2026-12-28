@@ -34,8 +34,7 @@
 
         $resourceApi = "$ApiUri/space{0}"
 
-        $authAndApiUri = Copy-CommonParameter -InputObject $PSBoundParameters -AdditionalParameter "ApiUri"
-        $cloudApiUri = Resolve-CloudApiUri @authAndApiUri
+        $cloudApiUri = Resolve-CloudApiUri -ApiUri $ApiUri
     }
 
     PROCESS {

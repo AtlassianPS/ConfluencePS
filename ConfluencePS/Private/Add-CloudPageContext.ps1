@@ -9,6 +9,7 @@
     [CmdletBinding()]
     [OutputType([ConfluencePS.Page])]
     param (
+        # Page as API v2 returned it; anything else is passed through unchanged
         [Parameter( Mandatory = $true, ValueFromPipeline = $true )]
         $InputObject,
 
@@ -16,13 +17,16 @@
         [Parameter( Mandatory = $true )]
         [String]$CloudApiUri,
 
+        # Email address and API token; passed on to every request
         [Parameter( Mandatory = $false )]
         [PSCredential]$Credential,
 
+        # Token for bearer authentication; passed on to every request
         [Parameter( Mandatory = $false )]
         [String]
         $PersonalAccessToken,
 
+        # Client certificate; passed on to every request
         [Parameter( Mandatory = $false )]
         [ValidateNotNull()]
         [System.Security.Cryptography.X509Certificates.X509Certificate]
@@ -31,6 +35,7 @@
         # Known spaces by ID; spaces that are looked up are added
         [Hashtable]$SpaceCache = @{},
 
+        # Keep only the direct parent, which saves one request per page
         [Switch]$ExcludeAncestors
     )
 
@@ -47,6 +52,7 @@
 
         $spaceId = $InputObject.Space.Id
         if (-not $SpaceCache.ContainsKey($spaceId)) {
+            # Get-Space finds a space only by its key, and API v2 returns only the ID
             $SpaceCache[$spaceId] = Invoke-Method @iwParameters -Uri "$CloudApiUri/spaces/$spaceId" -OutputType ([ConfluencePS.Space])
         }
         if ($SpaceCache[$spaceId]) {

@@ -33,6 +33,7 @@ Use your Atlassian account email address as the credential username and the API 
 
 Cloud site URLs must include `/wiki` when passed to `Set-ConfluenceInfo`.
 For example, use `https://yournamehere.atlassian.net/wiki`, not only `https://yournamehere.atlassian.net`.
+Use the `atlassian.net` address also when your site has a custom domain, because [custom domains do not accept API tokens](https://jira.atlassian.com/browse/AX-649).
 
 ```powershell
 $credential = Get-Credential -UserName 'me@example.com'

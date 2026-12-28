@@ -47,8 +47,7 @@
     BEGIN {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
 
-        $authAndApiUri = Copy-CommonParameter -InputObject $PSBoundParameters -AdditionalParameter "ApiUri"
-        $isCloudApi = [bool](Resolve-CloudApiUri @authAndApiUri)
+        $isCloudApi = [bool](Resolve-CloudApiUri -ApiUri $ApiUri)
     }
 
     PROCESS {
