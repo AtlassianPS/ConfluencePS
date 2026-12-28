@@ -22,6 +22,12 @@
     if (($BaseUri.Scheme -ne 'https') -or ($BaseUri.AbsolutePath -notmatch '^/wiki/?$')) { return }
     if (Resolve-CloudApiUri -ApiUri $BaseUri) { return }
 
+    # Set-Info also stores the credentials as default values of Invoke-WebRequest
+    $PSDefaultParameterValues = $global:PSDefaultParameterValues.Clone()
+    foreach ($key in @($PSDefaultParameterValues.Keys) -match ':(Credential|PersonalAccessToken)$') {
+        $PSDefaultParameterValues.Remove($key)
+    }
+
     $discoveryUri = [Uri]($BaseUri.GetLeftPart('Authority') + '/_edge/tenant_info')
     Set-TlsLevel -Tls12
     try {

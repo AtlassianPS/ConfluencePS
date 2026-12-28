@@ -26,6 +26,29 @@ InModuleScope ConfluencePS {
             }
         }
 
+        It "ignores credentials that Set-Info stored, but keeps other default values" {
+            Mock Invoke-WebRequest -ModuleName ConfluencePS { New-FakeWebResponse -Json "{`"cloudId`":`"$cloudId`"}" }
+            $storedCredential = [PSCredential]::new("me", (ConvertTo-SecureString "password" -AsPlainText -Force))
+            $stored = @{ Credential = $storedCredential; PersonalAccessToken = "token"; UserAgent = "agent" }
+
+            try {
+                foreach ($defaultValues in $script:PSDefaultParameterValues, $global:PSDefaultParameterValues) {
+                    foreach ($name in $stored.Keys) { $defaultValues["Invoke-WebRequest:$name"] = $stored[$name] }
+                }
+
+                Resolve-CloudGatewayUri -BaseUri "https://docs.example.com/wiki" | Should -Be $gatewayUri
+            }
+            finally {
+                foreach ($defaultValues in $script:PSDefaultParameterValues, $global:PSDefaultParameterValues) {
+                    foreach ($name in $stored.Keys) { $defaultValues.Remove("Invoke-WebRequest:$name") }
+                }
+            }
+
+            Should -Invoke -CommandName Invoke-WebRequest -ModuleName ConfluencePS -Exactly -Times 1 -Scope It -ParameterFilter {
+                -not $Credential -and -not $PersonalAccessToken -and ($UserAgent -eq "agent")
+            }
+        }
+
         It "returns nothing when <Case>" -TestCases @(
             @{ Case = "the server has no such address"; Response = { throw "404" } }
             @{ Case = "the server answers with a page"; Response = { New-FakeWebResponse -Json "<html></html>" } }

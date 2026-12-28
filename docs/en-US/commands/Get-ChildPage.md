@@ -173,7 +173,7 @@ Accept wildcard characters: False
 
 ### -IncludeTotalCount
 
-> NOTE: Only implemented for Confluence Cloud.
+> NOTE: Not fully implemented for Confluence Data Center.
 
 Causes an extra output of the total count at the beginning.
 
@@ -211,7 +211,7 @@ Accept wildcard characters: False
 
 ### -First
 
-> NOTE: Only implemented for Confluence Cloud.
+> NOTE: Not fully implemented for Confluence Data Center.
 
 Indicates how many items to return.
 
