@@ -27,6 +27,7 @@
     try {
         $response = Invoke-WebRequest -Uri $discoveryUri -MaximumRedirection 0 -TimeoutSec 30 -UseBasicParsing -ErrorAction Stop
         $cloudId = [Guid]($response.Content | ConvertFrom-Json -ErrorAction Stop).cloudId
+        if ($cloudId -eq [Guid]::Empty) { throw "The cloudId is empty." }
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] $($BaseUri.Host) is a Confluence Cloud site; using the gateway for cloudId $cloudId"
         [Uri]"https://api.atlassian.com/ex/confluence/$cloudId/wiki"
     }

@@ -30,6 +30,7 @@ InModuleScope ConfluencePS {
             @{ Case = "the server has no such address"; Response = { throw "404" } }
             @{ Case = "the server answers with a page"; Response = { New-FakeWebResponse -Json "<html></html>" } }
             @{ Case = "the answer has no cloudId"; Response = { New-FakeWebResponse -Json "{}" } }
+            @{ Case = "the cloudId is empty"; Response = { New-FakeWebResponse -Json '{"cloudId":"00000000-0000-0000-0000-000000000000"}' } }
             @{ Case = "the server redirects"; Response = { New-FakeWebResponse -StatusCode 302 -Json "" } }
         ) {
             Mock Invoke-WebRequest -ModuleName ConfluencePS $Response
