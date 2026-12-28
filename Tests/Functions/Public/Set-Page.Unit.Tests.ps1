@@ -56,7 +56,6 @@ InModuleScope ConfluencePS {
             . "$PSScriptRoot/../../Helpers/TestTools.ps1"
 
             $apiUri = "https://tenant.atlassian.net/wiki/rest/api"
-            $cloudApiUri = "https://tenant.atlassian.net/wiki/api/v2"
             $pageJson = '{"id":"42","status":"current","title":"Echo Base","spaceId":"5","parentId":"11","version":{"number":3,"createdAt":"2026-12-28T01:02:03Z","authorId":"abc"},"body":{"storage":{"value":"<p>Hi</p>"}},"_links":{"webui":"/spaces/HOTH/pages/42","tinyui":"/x/Kg","base":"https://tenant.atlassian.net/wiki"}}'
         }
 
@@ -98,6 +97,14 @@ InModuleScope ConfluencePS {
 
             $script:lastBody.parentId | Should -BeExactly "11"
             $script:lastBody.body.storage.value | Should -Be "<p>Hi</p>"
+        }
+
+        It "does not restore a page from the trash" {
+            $page = [ConfluencePS.Page]@{ ID = 42; Status = "trashed"; Title = "Echo Base"; Version = [ConfluencePS.Version]@{ Number = 2 } }
+
+            $null = Set-Page -ApiUri $apiUri -InputObject $page
+
+            $script:lastBody.status | Should -Be "trashed"
         }
 
         It "returns the updated page with a warning when its ancestors cannot be read" {

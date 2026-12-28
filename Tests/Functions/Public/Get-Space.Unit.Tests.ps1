@@ -41,6 +41,8 @@ InModuleScope ConfluencePS {
                 $spaces = switch ([System.Web.HttpUtility]::ParseQueryString(([Uri]$Uri).Query)["keys"]) {
                     $null { "$hoth,$endor" }
                     "HOTH" { $hoth }
+                    "HOTH,MISSING" { $hoth }
+                    "SECRET" { return New-FakeWebResponse -StatusCode 403 -Json '{"errors":[{"status":403,"title":"Forbidden","detail":"No access"}]}' }
                 }
                 New-FakeWebResponse -Json "{`"results`":[$spaces],`"_links`":{}}"
             }
@@ -68,6 +70,18 @@ InModuleScope ConfluencePS {
             $result.Key | Should -Be "HOTH"
             $spaceError[0].FullyQualifiedErrorId | Should -BeLike "InvalidResponse.Status404*"
             { Get-Space -ApiUri $apiUri -SpaceKey "MISSING" -ErrorAction Stop } | Should -Throw -ExceptionType ([System.ArgumentException])
+        }
+
+        It "does not take a comma-separated key for one of its parts" {
+            { Get-Space -ApiUri $apiUri -SpaceKey "HOTH,MISSING" -ErrorAction Stop } | Should -Throw -ErrorId "InvalidResponse.Status404*"
+        }
+
+        It "reports only the error of a failed request, with its message" {
+            $spaceError = Get-Space -ApiUri $apiUri -SpaceKey "SECRET" -ErrorAction Continue -WarningAction SilentlyContinue 2>&1
+
+            @($spaceError).Count | Should -Be 1
+            $spaceError.FullyQualifiedErrorId | Should -BeLike "InvalidResponse.Status403*"
+            $spaceError.ErrorDetails.Message | Should -Be "Forbidden: No access"
         }
     }
 }

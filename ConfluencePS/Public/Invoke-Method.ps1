@@ -305,7 +305,10 @@
                             $errorMessages += @($responseObject.errors.PSObject.Properties | ForEach-Object { [string]$_.Value })
                         }
                         else {
-                            $errorMessages += @($responseObject.errors | ForEach-Object { [string]$_ })
+                            $errorMessages += @($responseObject.errors | ForEach-Object {
+                                    # Cloud REST API v2 sends objects
+                                    if ($_.title) { @($_.title, $_.detail | Where-Object { $_ }) -join ': ' } else { [string]$_ }
+                                })
                         }
                     }
                 }

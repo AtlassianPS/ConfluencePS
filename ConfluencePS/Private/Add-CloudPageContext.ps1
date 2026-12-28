@@ -50,7 +50,13 @@
             $SpaceCache[$spaceId] = Invoke-Method @iwParameters -Uri "$CloudApiUri/spaces/$spaceId" -OutputType ([ConfluencePS.Space])
         }
         if ($SpaceCache[$spaceId]) {
-            $InputObject.Space = $SpaceCache[$spaceId]
+            # Every page gets its own object, so that changing one page does not change the others
+            $InputObject.Space = [ConfluencePS.Space]@{
+                Id   = $spaceId
+                Key  = $SpaceCache[$spaceId].Key
+                Name = $SpaceCache[$spaceId].Name
+                Type = $SpaceCache[$spaceId].Type
+            }
         }
 
         if ($InputObject.Ancestors -and -not $ExcludeAncestors) {

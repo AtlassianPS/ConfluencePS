@@ -133,11 +133,13 @@
         }
 
         if ($cloudApiUri) {
+            $currentPage = if ($InputObject) { $InputObject } else { $originalPage }
             $targetPageID = if ($InputObject) { $InputObject.ID } else { $PageID }
             $iwParameters["Uri"] = "$cloudApiUri/pages/$targetPageID"
             $Content = @{
                 id      = "$targetPageID"
-                status  = "current"
+                # "current" would restore a page from the trash and ignore the changes
+                status  = if ($currentPage.Status) { $currentPage.Status } else { "current" }
                 title   = $Content.title
                 body    = $Content.body
                 version = $Content.version

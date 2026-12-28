@@ -212,11 +212,14 @@ Describe 'Attachment integration tests' -Tag Integration, Cloud, DataCenter {
             $script:postAttachments3 | Should -BeNullOrEmpty
         }
 
-        It 'throws for a deleted attachment with Stop but not with SilentlyContinue' {
+        It 'throws for a missing attachment with Stop but not with SilentlyContinue' {
             if (-not (Assert-ConfluenceIntegrationFixtureReady -Fixture $script:fixture)) { return }
 
-            { Remove-ConfluenceAttachment -Attachment $script:preAttachments1 -ErrorAction Stop } | Should -Throw
-            { Remove-ConfluenceAttachment -Attachment $script:preAttachments1 -ErrorAction SilentlyContinue } | Should -Not -Throw
+            # Cloud accepts the request to delete an attachment that is already in the trash
+            $missingAttachment = if ($script:fixture.Environment.IsCloud) { [ConfluencePS.Attachment]@{ ID = 1 } } else { $script:preAttachments1 }
+
+            { Remove-ConfluenceAttachment -Attachment $missingAttachment -ErrorAction Stop } | Should -Throw
+            { Remove-ConfluenceAttachment -Attachment $missingAttachment -ErrorAction SilentlyContinue } | Should -Not -Throw
         }
     }
 }

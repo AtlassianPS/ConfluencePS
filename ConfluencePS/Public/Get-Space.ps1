@@ -72,11 +72,12 @@
             foreach ($_space in $SpaceKey) {
                 $iwParameters["GetParameters"]["keys"] = $_space
 
-                $result = Invoke-Method @iwParameters
+                # The server treats a comma as a separator, so make sure that this is the requested space
+                $result = Invoke-Method @iwParameters -ErrorVariable requestError | Where-Object { $_.Key -eq $_space }
                 if ($result) {
                     $result
                 }
-                else {
+                elseif (-not $requestError) {
                     # API v2 answers with an empty list; report it like the 404 of the v1 endpoint
                     $errorItem = [System.Management.Automation.ErrorRecord]::new(
                         ([System.ArgumentException]"Invalid Server Response"),

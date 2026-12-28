@@ -53,7 +53,14 @@ Set-ConfluenceInfo -BaseURI $env:CONFLUENCE_CLOUD_URL -Credential $credential
 Store the full Cloud URL, including `/wiki`, in `CONFLUENCE_CLOUD_URL`.
 
 An API token without scopes needs no further setup.
-An API token with scopes needs these granular scopes to read, write and delete pages and attachments, in addition to the scopes for searching, labels, uploads and spaces:
+An API token with scopes only works with the address of the Atlassian API gateway.
+You find the `cloudId` of your site at `https://yournamehere.atlassian.net/_edge/tenant_info`.
+
+```powershell
+Set-ConfluenceInfo -BaseURI 'https://api.atlassian.com/ex/confluence/<cloudId>/wiki' -Credential $credential
+```
+
+Such a token needs these granular scopes to read, write and delete pages and attachments, in addition to the scopes for searching, labels, uploads and spaces:
 
 - `read:space:confluence`
 - `read:page:confluence`, `write:page:confluence` and `delete:page:confluence`

@@ -13,25 +13,16 @@ InModuleScope ConfluencePS {
             . "$PSScriptRoot/../../Helpers/TestTools.ps1"
 
             $apiUri = "https://tenant.atlassian.net/wiki/rest/api"
-            $cloudApiUri = "https://tenant.atlassian.net/wiki/api/v2"
             $pageJson = '{"id":"42","status":"current","title":"Echo Base","spaceId":"5","parentId":"11","version":{"number":3,"createdAt":"2026-12-28T01:02:03Z","authorId":"abc"},"body":{"storage":{"value":"<p>Hi</p>"}},"_links":{"webui":"/spaces/HOTH/pages/42","tinyui":"/x/Kg","base":"https://tenant.atlassian.net/wiki"}}'
         }
 
         BeforeEach {
-            $script:lastBody = $null
-            $script:ancestorsFail = $false
-
             Mock Invoke-WebRequest -ModuleName ConfluencePS {
-                if ($Body) { $script:lastBody = ConvertFrom-Json ([Text.Encoding]::UTF8.GetString($Body)) }
-
                 $path = ([Uri]$Uri).AbsolutePath -replace '^/wiki/api/v2'
                 switch ($path) {
                     "/spaces/5" { New-FakeWebResponse -Json '{"id":"5","key":"HOTH","name":"Hoth"}' }
                     "/pages/42" { New-FakeWebResponse -Json $pageJson }
-                    "/pages/42/ancestors" {
-                        if ($script:ancestorsFail) { New-FakeWebResponse -StatusCode 500 -Json '{}' }
-                        else { New-FakeWebResponse -Json '{"results":[{"id":"10","type":"page"},{"id":"11","type":"page"}],"_links":{}}' }
-                    }
+                    "/pages/42/ancestors" { New-FakeWebResponse -Json '{"results":[{"id":"11","type":"page"}],"_links":{}}' }
                     "/pages/42/attachments" {
                         New-FakeWebResponse -Json '{"results":[{"id":"att77","status":"current","title":"Test.txt","pageId":"42","mediaType":"text/plain","fileSize":12,"comment":"note","version":{"number":2,"createdAt":"2026-12-28T01:02:03Z","authorId":"abc"},"_links":{"download":"/download/attachments/42/Test.txt"}}],"_links":{"base":"https://tenant.atlassian.net/wiki"}}'
                     }
@@ -51,6 +42,9 @@ InModuleScope ConfluencePS {
             $result.FileSize | Should -Be 12
             $result.Comment | Should -Be "note"
             $result.Version.Number | Should -Be 2
+            Should -Invoke -CommandName Invoke-WebRequest -ModuleName ConfluencePS -Exactly -Times 1 -Scope It -ParameterFilter {
+                "$Uri" -match "/attachments[?].*mediaType=text%2fplain"
+            }
             $result.URL | Should -Be "https://tenant.atlassian.net/wiki/download/attachments/42/Test.txt"
         }
 

@@ -125,26 +125,17 @@ InModuleScope ConfluencePS {
             . "$PSScriptRoot/../../Helpers/TestTools.ps1"
 
             $apiUri = "https://tenant.atlassian.net/wiki/rest/api"
-            $cloudApiUri = "https://tenant.atlassian.net/wiki/api/v2"
             $pageJson = '{"id":"42","status":"current","title":"Echo Base","spaceId":"5","parentId":"11","version":{"number":3,"createdAt":"2026-12-28T01:02:03Z","authorId":"abc"},"body":{"storage":{"value":"<p>Hi</p>"}},"_links":{"webui":"/spaces/HOTH/pages/42","tinyui":"/x/Kg","base":"https://tenant.atlassian.net/wiki"}}'
         }
 
         BeforeEach {
-            $script:lastBody = $null
-            $script:ancestorsFail = $false
-
             Mock Invoke-WebRequest -ModuleName ConfluencePS {
-                if ($Body) { $script:lastBody = ConvertFrom-Json ([Text.Encoding]::UTF8.GetString($Body)) }
-
                 $path = ([Uri]$Uri).AbsolutePath -replace '^/wiki/api/v2'
                 switch ($path) {
                     "/spaces" { New-FakeWebResponse -Json '{"results":[{"id":"5","key":"HOTH","name":"Hoth"}],"_links":{}}' }
                     "/spaces/5" { New-FakeWebResponse -Json '{"id":"5","key":"HOTH","name":"Hoth"}' }
                     "/pages/42" { New-FakeWebResponse -Json $pageJson }
-                    "/pages/42/ancestors" {
-                        if ($script:ancestorsFail) { New-FakeWebResponse -StatusCode 500 -Json '{}' }
-                        else { New-FakeWebResponse -Json '{"results":[{"id":"10","type":"page"},{"id":"11","type":"page"}],"_links":{}}' }
-                    }
+                    "/pages/42/ancestors" { New-FakeWebResponse -Json '{"results":[{"id":"10","type":"page"},{"id":"11","type":"page"}],"_links":{}}' }
                     "/pages" { New-FakeWebResponse -Json ('{"results":[' + $pageJson.Replace(',"base":"https://tenant.atlassian.net/wiki"', '') + '],"_links":{"base":"https://tenant.atlassian.net/wiki"}}') }
                     default { throw "Unexpected path: $path" }
                 }
@@ -163,6 +154,13 @@ InModuleScope ConfluencePS {
             $result.Version.By.UserKey | Should -Be "abc"
             $result.URL | Should -Be "https://tenant.atlassian.net/wiki/spaces/HOTH/pages/42"
             $result.ShortURL | Should -Be "https://tenant.atlassian.net/wiki/x/Kg"
+        }
+
+        It "returns pages that do not share their space" {
+            $result = Get-Page -ApiUri $apiUri -PageID 42, 42
+            $result[0].Space.Key = "ENDOR"
+
+            $result[1].Space.Key | Should -Be "HOTH"
         }
 
         It "returns the pages of a space with their direct parent" {
