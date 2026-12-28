@@ -106,6 +106,7 @@
         $iwParameters['OutputType'] = [ConfluencePS.Page]
 
         # Search is only available in v1, also on Cloud
+        $cloudApiUri = $null
         if (-not ($Label -or $Query)) {
             $authentication = Copy-CommonParameter -InputObject $PSBoundParameters
             $cloudApiUri = Resolve-CloudApiUri -ApiUri $ApiUri
