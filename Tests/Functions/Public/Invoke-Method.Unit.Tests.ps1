@@ -460,14 +460,14 @@ namespace ConfluencePS.Tests {
                 }
             }
 
-            $result = Invoke-Method -Uri "$ApiUri/pages" -GetParameters @{ limit = 1; "space-id" = 9 } -ErrorAction Stop
+            $result = Invoke-Method -Uri "$ApiUri/pages" -GetParameters @{ limit = 1; keys = 9 } -ErrorAction Stop
 
             $result.id | Should -Be @("1", "2")
             Should -Invoke -CommandName Invoke-WebRequest -ModuleName ConfluencePS -Exactly -Times 1 -Scope It -ParameterFilter {
                 $query = [System.Web.HttpUtility]::ParseQueryString(([Uri]$Uri).Query)
                 ("$Uri" -like "$ApiUri/pages[?]*") -and
                 ($query["cursor"] -eq "a//b+c==") -and
-                ($query["space-id"] -eq "9") -and
+                ($query["keys"] -eq "9") -and
                 ($query["limit"] -eq "1")
             }
         } -TestCases @(

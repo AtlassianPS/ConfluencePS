@@ -414,7 +414,7 @@
                                     $parameters['GetParameters'] = $paginationGetParameters
                                     $nextUriBuilder = [System.UriBuilder]$parameters['Uri']
                                     $nextQueryParameters = [System.Web.HttpUtility]::ParseQueryString($nextUriBuilder.Query)
-                                    foreach ($key in $paginationGetParameters.Keys) {
+                                    foreach ($key in $paginationGetParameters.GetEnumerator().Name) {
                                         if ($nextQueryParameters.AllKeys -notcontains $key) {
                                             $nextQueryParameters[[string]$key] = [string]$paginationGetParameters[$key]
                                         }

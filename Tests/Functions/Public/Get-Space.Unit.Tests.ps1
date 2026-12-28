@@ -27,41 +27,47 @@ InModuleScope ConfluencePS {
 
             $script:lastGetParameters['expand'] | Should -BeExactly "description.plain,icon,homepage"
         }
+    }
 
-        Context "Confluence Cloud" {
-            BeforeAll {
-                $apiUri = "https://tenant.atlassian.net/wiki/rest/api"
-            }
+    Describe "Get-Space on Confluence Cloud" -Tag 'Unit' {
+        BeforeAll {
+            . "$PSScriptRoot/../../Helpers/TestTools.ps1"
 
-            BeforeEach {
-                Mock Invoke-Method -ModuleName ConfluencePS {
-                    $script:lastUri = $Uri
-                    $script:lastGetParameters = $GetParameters
-                    if ($GetParameters["keys"] -ne "MISSING") {
-                        ConvertFrom-Json '{"id":"5","key":"HOTH","name":"Hoth","type":"global","homepageId":"7","description":{"plain":{"value":"Cold"}},"icon":{"path":"/icon.png"}}' | ConvertTo-Space
-                    }
+            $apiUri = "https://tenant.atlassian.net/wiki/rest/api"
+
+            Mock Invoke-WebRequest -ModuleName ConfluencePS {
+                $hoth = '{"id":"5","key":"HOTH","name":"Hoth","type":"global","homepageId":"7","description":{"plain":{"value":"Cold"}},"icon":{"path":"/icon.png"},"_links":{"webui":"/spaces/HOTH"}}'
+                $endor = '{"id":"6","key":"ENDOR","name":"Endor","_links":{"webui":"/spaces/ENDOR"}}'
+                $spaces = switch ([System.Web.HttpUtility]::ParseQueryString(([Uri]$Uri).Query)["keys"]) {
+                    $null { "$hoth,$endor" }
+                    "HOTH" { $hoth }
                 }
+                New-FakeWebResponse -Json "{`"results`":[$spaces],`"_links`":{}}"
             }
+        }
 
-            It "gets a space by key" {
-                $result = Get-Space -ApiUri $apiUri -SpaceKey "HOTH" -PageSize 1000
+        It "gets a space by key" {
+            $result = Get-Space -ApiUri $apiUri -SpaceKey "HOTH" -PageSize 1000
 
-                $script:lastUri | Should -Be "https://tenant.atlassian.net/wiki/api/v2/spaces"
-                $script:lastGetParameters["keys"] | Should -Be "HOTH"
-                $script:lastGetParameters["limit"] | Should -Be 250
-                $result.ID | Should -Be 5
-                $result.Homepage.ID | Should -Be 7
-                $result.Description | Should -Be "Cold"
-                $result.Icon.Path | Should -Be "/icon.png"
+            $result.ID | Should -Be 5
+            $result.Homepage.ID | Should -Be 7
+            $result.Description | Should -Be "Cold"
+            $result.Icon.Path | Should -Be "/icon.png"
+            Should -Invoke -CommandName Invoke-WebRequest -ModuleName ConfluencePS -Exactly -Times 1 -Scope It -ParameterFilter {
+                "$Uri" -like "https://tenant.atlassian.net/wiki/api/v2/spaces[?]*" -and "$Uri" -match "limit=250"
             }
+        }
 
-            It "reports an unknown key like API v1 and continues" {
-                $result = Get-Space -ApiUri $apiUri -SpaceKey "MISSING", "HOTH" -ErrorAction SilentlyContinue -ErrorVariable spaceError
+        It "gets all spaces" {
+            (Get-Space -ApiUri $apiUri).Key | Should -Be @("HOTH", "ENDOR")
+        }
 
-                $result.Key | Should -Be "HOTH"
-                $spaceError[0].FullyQualifiedErrorId | Should -BeLike "InvalidResponse.Status404*"
-                { Get-Space -ApiUri $apiUri -SpaceKey "MISSING" -ErrorAction Stop } | Should -Throw -ExceptionType ([System.ArgumentException])
-            }
+        It "reports an unknown key like API v1 and continues" {
+            $result = Get-Space -ApiUri $apiUri -SpaceKey "MISSING", "HOTH" -ErrorAction SilentlyContinue -ErrorVariable spaceError
+
+            $result.Key | Should -Be "HOTH"
+            $spaceError[0].FullyQualifiedErrorId | Should -BeLike "InvalidResponse.Status404*"
+            { Get-Space -ApiUri $apiUri -SpaceKey "MISSING" -ErrorAction Stop } | Should -Throw -ExceptionType ([System.ArgumentException])
         }
     }
 }
