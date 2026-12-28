@@ -7,7 +7,8 @@
     A custom domain does not accept API tokens, but it tells the ID of its site to everyone.
     See https://jira.atlassian.com/browse/AX-649
 
-    The request has no credentials.
+    The request has no credentials and follows no redirect.
+    A redirect would not prove that the address itself is Cloud, and the credentials for a Data Center would then go to the gateway.
     #>
     [CmdletBinding()]
     [OutputType([Uri])]
@@ -24,15 +25,7 @@
     $discoveryUri = [Uri]($BaseUri.GetLeftPart('Authority') + '/_edge/tenant_info')
     Set-TlsLevel -Tls12
     try {
-        # One redirect, because Windows PowerShell would also follow a longer chain through plain HTTP
-        $response = Invoke-WebRequest -Uri $discoveryUri -MaximumRedirection 1 -TimeoutSec 30 -UseBasicParsing -ErrorAction Stop
-
-        # Windows PowerShell and PowerShell 7 keep the final address in different properties
-        $finalUri = if ($response.BaseResponse.ResponseUri) { $response.BaseResponse.ResponseUri } else { $response.BaseResponse.RequestMessage.RequestUri }
-        if (($finalUri.Scheme -ne 'https') -or ($finalUri.PathAndQuery -ne $discoveryUri.PathAndQuery)) {
-            throw "Unexpected redirect to $finalUri"
-        }
-
+        $response = Invoke-WebRequest -Uri $discoveryUri -MaximumRedirection 0 -TimeoutSec 30 -UseBasicParsing -ErrorAction Stop
         $cloudId = [Guid]($response.Content | ConvertFrom-Json -ErrorAction Stop).cloudId
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] $($BaseUri.Host) is a Confluence Cloud site; using the gateway for cloudId $cloudId"
         [Uri]"https://api.atlassian.com/ex/confluence/$cloudId/wiki"

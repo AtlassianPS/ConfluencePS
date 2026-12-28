@@ -36,11 +36,5 @@ InModuleScope ConfluencePS {
 
             $global:PSDefaultParameterValues["Get-ConfluencePage:ApiUri"] | Should -Be "https://confluence.example.com/wiki/rest/api"
         }
-
-        It "does not look for a gateway with a personal access token" {
-            Set-Info -BaseURi "https://docs.example.com/wiki" -PersonalAccessToken "token"
-
-            $global:PSDefaultParameterValues["Get-ConfluencePage:ApiUri"] | Should -Be "https://docs.example.com/wiki/rest/api"
-        }
     }
 }

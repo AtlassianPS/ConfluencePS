@@ -47,8 +47,7 @@
             $Credential = (Get-Credential)
         }
 
-        # Personal access tokens exist only in Data Center
-        if ($BaseURi -and -not $PersonalAccessToken) {
+        if ($BaseURi) {
             $gatewayUri = Resolve-CloudGatewayUri -BaseUri $BaseURi
             if ($gatewayUri) { $BaseURi = $gatewayUri }
         }

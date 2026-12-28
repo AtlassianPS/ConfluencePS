@@ -126,8 +126,10 @@ Describe "Integration Test Configuration" -Tag 'Integration', 'Smoke', 'Cloud', 
             $gateway = @{ ApiUri = "https://api.atlassian.com/ex/confluence/$cloudId/wiki/rest/api"; Credential = $script:credential; ErrorAction = 'Stop' }
 
             (Get-ConfluenceSpace @gateway).Key | Should -Contain $script:smokeSpace.Key
-            # A page size of 1 makes the search follow links to more pages
-            { Get-ConfluencePage @gateway -Query "type=page" -PageSize 1 -ExcludePageBody | Select-Object -First 3 } | Should -Not -Throw
+            # A page size of 1 makes the search follow the links to more results
+            $expected = @(Get-ConfluencePage -Query "type=page" -ExcludePageBody -ErrorAction Stop | Select-Object -First 2)
+            $result = @(Get-ConfluencePage @gateway -Query "type=page" -PageSize 1 -ExcludePageBody | Select-Object -First 2)
+            $result | Should -HaveCount $expected.Count
         }
 
         It "can query pages from an accessible space" {

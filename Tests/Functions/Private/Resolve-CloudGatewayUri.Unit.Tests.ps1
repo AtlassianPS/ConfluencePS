@@ -14,40 +14,23 @@ InModuleScope ConfluencePS {
 
             $cloudId = "11111111-2222-3333-4444-555555555555"
             $gatewayUri = "https://api.atlassian.com/ex/confluence/$cloudId/wiki"
-            $discoveryUri = "https://docs.example.com/_edge/tenant_info"
-
-            function New-DiscoveryResponse {
-                param ($Json = "{`"cloudId`":`"$cloudId`"}", $FinalUri = $discoveryUri)
-
-                New-FakeWebResponse -Json $Json |
-                    Add-Member -NotePropertyName BaseResponse -PassThru -NotePropertyValue ([PSCustomObject]@{
-                            RequestMessage = [PSCustomObject]@{ RequestUri = [Uri]$FinalUri }
-                        })
-            }
         }
 
         It "asks a custom domain for its site without credentials" {
-            Mock Invoke-WebRequest -ModuleName ConfluencePS { New-DiscoveryResponse }
+            Mock Invoke-WebRequest -ModuleName ConfluencePS { New-FakeWebResponse -Json "{`"cloudId`":`"$cloudId`"}" }
 
             Resolve-CloudGatewayUri -BaseUri "https://docs.example.com/wiki/" | Should -Be $gatewayUri
 
             Should -Invoke -CommandName Invoke-WebRequest -ModuleName ConfluencePS -Exactly -Times 1 -Scope It -ParameterFilter {
-                ("$Uri" -eq $discoveryUri) -and -not $Credential -and -not $Headers -and ($MaximumRedirection -eq 1)
+                ("$Uri" -eq "https://docs.example.com/_edge/tenant_info") -and -not $Credential -and -not $Headers -and ($MaximumRedirection -eq 0)
             }
-        }
-
-        It "accepts a redirect to the custom domain" {
-            Mock Invoke-WebRequest -ModuleName ConfluencePS { New-DiscoveryResponse -FinalUri "https://home.example.com/_edge/tenant_info" }
-
-            Resolve-CloudGatewayUri -BaseUri "https://docs.example.com/wiki" | Should -Be $gatewayUri
         }
 
         It "returns nothing when <Case>" -TestCases @(
             @{ Case = "the server has no such address"; Response = { throw "404" } }
-            @{ Case = "the server answers with a page"; Response = { New-DiscoveryResponse -Json "<html></html>" } }
-            @{ Case = "the answer has no cloudId"; Response = { New-DiscoveryResponse -Json "{}" } }
-            @{ Case = "a redirect leads to plain HTTP"; Response = { New-DiscoveryResponse -FinalUri "http://docs.example.com/_edge/tenant_info" } }
-            @{ Case = "a redirect leads to another page"; Response = { New-DiscoveryResponse -FinalUri "https://docs.example.com/login" } }
+            @{ Case = "the server answers with a page"; Response = { New-FakeWebResponse -Json "<html></html>" } }
+            @{ Case = "the answer has no cloudId"; Response = { New-FakeWebResponse -Json "{}" } }
+            @{ Case = "the server redirects"; Response = { New-FakeWebResponse -StatusCode 302 -Json "" } }
         ) {
             Mock Invoke-WebRequest -ModuleName ConfluencePS $Response
 
