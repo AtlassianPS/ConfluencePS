@@ -72,6 +72,15 @@ InModuleScope ConfluencePS {
             { Get-Space -ApiUri $apiUri -SpaceKey "MISSING" -ErrorAction Stop } | Should -Throw -ExceptionType ([System.ArgumentException])
         }
 
+        It "keeps the count of -IncludeTotalCount in front of the space" {
+            $result = Get-Space -ApiUri $apiUri -SpaceKey "HOTH" -IncludeTotalCount
+
+            $result.Count | Should -Be 2
+            $result[0] | Should -Not -BeOfType [ConfluencePS.Space]
+            $result[1].Key | Should -Be "HOTH"
+            { Get-Space -ApiUri $apiUri -SpaceKey "MISSING" -IncludeTotalCount -ErrorAction Stop } | Should -Throw -ErrorId "InvalidResponse.Status404*"
+        }
+
         It "does not take a comma-separated key for one of its parts" {
             { Get-Space -ApiUri $apiUri -SpaceKey "HOTH,MISSING" -ErrorAction Stop } | Should -Throw -ErrorId "InvalidResponse.Status404*"
         }

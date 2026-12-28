@@ -73,11 +73,11 @@
                 $iwParameters["GetParameters"]["keys"] = $_space
 
                 # The server treats a comma as a separator, so make sure that this is the requested space
-                $result = Invoke-Method @iwParameters -ErrorVariable requestError | Where-Object { $_.Key -eq $_space }
-                if ($result) {
-                    $result
-                }
-                elseif (-not $requestError) {
+                # -IncludeTotalCount adds a number to the output
+                $result = Invoke-Method @iwParameters -ErrorVariable requestError |
+                    Where-Object { ($_ -isnot [ConfluencePS.Space]) -or ($_.Key -eq $_space) }
+                $result
+                if (-not $result.Key -and -not $requestError) {
                     # API v2 answers with an empty list; report it like the 404 of the v1 endpoint
                     $errorItem = [System.Management.Automation.ErrorRecord]::new(
                         ([System.ArgumentException]"Invalid Server Response"),

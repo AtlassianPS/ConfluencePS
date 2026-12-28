@@ -80,7 +80,7 @@
     }
     if (-not $childIds) { return }
 
-    $parentAncestors = Invoke-Method @iwParameters -Uri "$CloudApiUri/pages/$PageID/ancestors" -GetParameters @{ limit = 250 } -OutputType ([ConfluencePS.Page])
+    $parentAncestors = Invoke-Method @iwParameters -Uri "$CloudApiUri/pages/$PageID/ancestors" -GetParameters @{ limit = 250 }
     $spaceCache = @{}
     $batchSize = [Math]::Min($PageSize, 250)
 
@@ -108,7 +108,8 @@
                 $ancestorIds = @($ancestorId) + $ancestorIds
                 $ancestorId = $parentIds[$ancestorId]
             }
-            $page.Ancestors = @($parentAncestors) + @(@($PageID) + $ancestorIds | ForEach-Object { [ConfluencePS.Page]@{ ID = $_ } }) | Where-Object { $_ }
+            # Every page gets its own objects, so that changing one page does not change the others
+            $page.Ancestors = @($parentAncestors.id) + $PageID + $ancestorIds | Where-Object { $_ } | ForEach-Object { [ConfluencePS.Page]@{ ID = $_ } }
             $page
         }
     }

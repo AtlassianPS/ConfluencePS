@@ -48,6 +48,14 @@ InModuleScope ConfluencePS {
             $result[0].Ancestors.ID | Should -Be @(1, 10)
         }
 
+        It "gives every page its own ancestors" {
+            $result = Get-CloudChildPage -CloudApiUri $cloudApiUri -PageID 10
+
+            $result[0].Ancestors[0].ID = 99
+
+            $result[1].Ancestors.ID | Should -Be @(1, 10)
+        }
+
         It "returns pages below other content types and below the maximum depth" {
             $result = Get-CloudChildPage -CloudApiUri $cloudApiUri -PageID 10 -Recurse -PageSize 3
 

@@ -18,7 +18,9 @@
         }
 
         $statusCode = [int]$InputObject.StatusCode
-        if ($statusCode -notin @(429, 503)) {
+        # Cloud rejects the removal of content that it is still processing, for example right after an upload
+        $isTemporaryConflict = ($statusCode -eq 409) -and ($Method -eq [Microsoft.PowerShell.Commands.WebRequestMethod]::Delete)
+        if (($statusCode -notin @(429, 503)) -and -not $isTemporaryConflict) {
             return
         }
 
@@ -99,6 +101,7 @@
         }
 
         $statusName = switch ($statusCode) {
+            409 { "Conflict" }
             429 { "Too Many Requests" }
             503 { "Service Unavailable" }
             default { "Recoverable Error" }

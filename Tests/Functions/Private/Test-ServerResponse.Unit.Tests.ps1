@@ -64,6 +64,14 @@ InModuleScope ConfluencePS {
             } -Exactly -Times 1 -Scope It
         }
 
+        It "retries a conflict only when content is removed" {
+            $response = [PSCustomObject]@{ StatusCode = 409 }
+
+            Test-ServerResponse -InputObject $response -Method Delete -WarningAction SilentlyContinue | Should -BeTrue
+            Test-ServerResponse -InputObject $response -Method Put | Should -BeNullOrEmpty
+            Should -Invoke -CommandName Start-Sleep -ModuleName ConfluencePS -Exactly -Times 1 -Scope It
+        }
+
         It "does not retry POST by default" {
             $response = [PSCustomObject]@{
                 StatusCode = 503

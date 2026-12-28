@@ -216,7 +216,7 @@ Describe 'Attachment integration tests' -Tag Integration, Cloud, DataCenter {
             if (-not (Assert-ConfluenceIntegrationFixtureReady -Fixture $script:fixture)) { return }
 
             # Cloud accepts the request to delete an attachment that is already in the trash
-            $missingAttachment = if ($script:fixture.Environment.IsCloud) { [ConfluencePS.Attachment]@{ ID = 1 } } else { $script:preAttachments1 }
+            $missingAttachment = if ($script:fixture.Environment.IsCloud) { [ConfluencePS.Attachment]@{ ID = 0 } } else { $script:preAttachments1 }
 
             { Remove-ConfluenceAttachment -Attachment $missingAttachment -ErrorAction Stop } | Should -Throw
             { Remove-ConfluenceAttachment -Attachment $missingAttachment -ErrorAction SilentlyContinue } | Should -Not -Throw
