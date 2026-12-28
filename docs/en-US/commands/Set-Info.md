@@ -93,6 +93,8 @@ See: <https://confluence.atlassian.com/enterprise/using-personal-access-tokens-1
 
 Address of your base Confluence install.
 For Atlassian Cloud instances, include /wiki.
+The custom domain of a Cloud site works too: the command looks up the site without
+sending credentials, and the other commands then use the Atlassian API gateway.
 
 ```yaml
 Type: Uri

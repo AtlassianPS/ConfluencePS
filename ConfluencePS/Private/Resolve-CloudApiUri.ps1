@@ -6,8 +6,7 @@
     .DESCRIPTION
     Atlassian removed several v1 endpoints from Confluence Cloud. Data Center only has v1.
 
-    The host name is enough to recognize Cloud: a custom domain does not accept API tokens.
-    See https://jira.atlassian.com/browse/AX-649
+    The host name is enough to recognize Cloud: Set-Info replaces a custom domain with the address of the gateway.
     #>
     [CmdletBinding()]
     [OutputType([String])]

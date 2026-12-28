@@ -111,6 +111,25 @@ Describe "Integration Test Configuration" -Tag 'Integration', 'Smoke', 'Cloud', 
             { Get-ConfluencePage -Query "type=page" -PageSize 1 -ErrorAction Stop | Out-Null } | Should -Not -Throw
         }
 
+        It "can read through the Atlassian API gateway, which is used for custom domains" {
+            if (-not $script:isIntegrationEnvironmentConfigured) {
+                Set-ItResult -Skipped -Because "Environment not configured"
+                return
+            }
+            if (-not $script:integrationEnvironment.IsCloud) {
+                Set-ItResult -Skipped -Because "Data Center has no gateway"
+                return
+            }
+
+            $siteUri = ([Uri]$script:integrationEnvironment.CloudUrl).GetLeftPart('Authority')
+            $cloudId = (Invoke-RestMethod -Uri "$siteUri/_edge/tenant_info").cloudId
+            $gateway = @{ ApiUri = "https://api.atlassian.com/ex/confluence/$cloudId/wiki/rest/api"; Credential = $script:credential; ErrorAction = 'Stop' }
+
+            (Get-ConfluenceSpace @gateway).Key | Should -Contain $script:smokeSpace.Key
+            # A page size of 1 makes the search follow links to more pages
+            { Get-ConfluencePage @gateway -Query "type=page" -PageSize 1 -ExcludePageBody | Select-Object -First 3 } | Should -Not -Throw
+        }
+
         It "can query pages from an accessible space" {
             if (-not $script:isIntegrationEnvironmentConfigured) {
                 Set-ItResult -Skipped -Because "Environment not configured"

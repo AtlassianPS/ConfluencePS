@@ -405,10 +405,12 @@
                                 $script:PSDefaultParameterValues.Remove("$($MyInvocation.MyCommand.Name):IncludeTotalCount")
 
                                 $parameters = Copy-CommonParameter -InputObject $PSBoundParameters -AdditionalParameter @("Method", "Headers", "OutputType", "TimeoutSec")
-                                if ($isCloudApiV2) {
-                                    # `next` repeats the context path that `base` ends with
-                                    $parameters['Uri'] = ($Uri -replace '/api/v2/.*$') + ($response._links.next -replace '^.*?(?=/api/v2/)')
-                                    if ($remainingSkip) { $parameters['Skip'] = $remainingSkip }
+                                if ($remainingSkip) { $parameters['Skip'] = $remainingSkip }
+                                if ($isCloudApiV2 -or (Resolve-CloudApiUri -ApiUri $Uri)) {
+                                    # `base` is the address of the site, also when the request went to the gateway
+                                    # `next` can repeat the context path that `base` ends with
+                                    $apiRoot = '/(?:api/v2|rest/api)/'
+                                    $parameters['Uri'] = ($Uri -replace "$apiRoot.*$") + ($response._links.next -replace "^.*?(?=$apiRoot)")
                                 }
                                 else {
                                     $parameters['Uri'] = "{0}{1}" -f $response._links.base, $response._links.next

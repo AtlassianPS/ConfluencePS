@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+### Added
+
+- `Set-ConfluenceInfo` accepts the custom domain of a Confluence Cloud site and then uses the Atlassian API gateway (#293, @lipkau).
+
 ### Changed
 
 - Adopt the shared alpha/beta release route with optional source branch selection, exact candidate validation, and explicit major authorization.

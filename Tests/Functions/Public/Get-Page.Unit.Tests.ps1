@@ -110,6 +110,7 @@ InModuleScope ConfluencePS {
         }
 
         It "sets prefixed defaults when called from inside a function" {
+            Mock Resolve-CloudGatewayUri -ModuleName ConfluencePS {}
             function Set-TestConfluenceDefaults {
                 Set-Info -BaseUri "https://example.com/wiki"
             }

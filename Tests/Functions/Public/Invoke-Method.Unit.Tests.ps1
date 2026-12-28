@@ -489,6 +489,24 @@ namespace ConfluencePS.Tests {
             @{ ApiUri = "https://api.atlassian.com/ex/confluence/0000/wiki/api/v2" }
         )
 
+        It "stays on the gateway when a v1 search has more pages" {
+            Mock Invoke-WebRequest -ModuleName ConfluencePS {
+                if ("$Uri" -match 'cursor=') {
+                    New-FakeWebResponse -Json '{"results":[{"id":"2"}],"_links":{"base":"https://tenant.atlassian.net/wiki"}}'
+                }
+                else {
+                    New-FakeWebResponse -Json '{"results":[{"id":"1"}],"_links":{"base":"https://tenant.atlassian.net/wiki","next":"/rest/api/content/search?cursor=x"}}'
+                }
+            }
+
+            $result = Invoke-Method -Uri "https://api.atlassian.com/ex/confluence/0000/wiki/rest/api/content/search" -GetParameters @{ cql = "type=page" } -ErrorAction Stop
+
+            $result.id | Should -Be @("1", "2")
+            Should -Invoke -CommandName Invoke-WebRequest -ModuleName ConfluencePS -Exactly -Times 2 -Scope It -ParameterFilter {
+                "$Uri" -like "https://api.atlassian.com/ex/confluence/0000/wiki/rest/api/content/search[?]*"
+            }
+        }
+
         It "skips results of the Cloud REST API v2 across pages" {
             Mock Invoke-WebRequest -ModuleName ConfluencePS {
                 if ("$Uri" -match 'cursor=') {
