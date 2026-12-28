@@ -16,8 +16,14 @@
         foreach ($object in $InputObject) {
             Write-Verbose "[$($MyInvocation.MyCommand.Name)] Converting Object to Version"
             [ConfluencePS.Version](ConvertTo-Hashtable -InputObject ($object | Select-Object `
-                    @{Name = "by"; Expression = { ConvertTo-User $_.by } },
-                    when,
+                    @{Name = "by"; Expression = {
+                            if ($_.authorId) {
+                                [ConfluencePS.User]@{ UserKey = $_.authorId }
+                            }
+                            else { ConvertTo-User $_.by }
+                        }
+                    },
+                    @{Name = "when"; Expression = { if ($_.createdAt) { $_.createdAt } else { $_.when } } },
                     friendlyWhen,
                     number,
                     message,

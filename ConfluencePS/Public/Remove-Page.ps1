@@ -35,6 +35,11 @@
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
 
         $resourceApi = "$ApiUri/content/{0}"
+
+        $authAndApiUri = Copy-CommonParameter -InputObject $PSBoundParameters -AdditionalParameter "ApiUri"
+        if ($cloudApiUri = Resolve-CloudApiUri @authAndApiUri) {
+            $resourceApi = "$cloudApiUri/pages/{0}"
+        }
     }
 
     PROCESS {

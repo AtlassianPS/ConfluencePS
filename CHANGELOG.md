@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 - Adopt the shared alpha/beta release route with optional source branch selection, exact candidate validation, and explicit major authorization.
 - Migrated build and test tooling to AtlassianPS.Standards 0.5.0 and Pester 6.2.0. Test headers accept Pester 6.2.0 through the 6.x line (AtlassianPS/AtlassianPS#12, @lipkau).
+- On Confluence Cloud, the properties of pages, spaces and attachments that the REST API v2 does not provide are empty: user names, `Version.FriendlyWhen`, icon sizes, the titles of ancestors and of the homepage of a space.
+- On Confluence Cloud, `Get-ConfluencePage -SpaceKey` and `-Space` return only the direct parent in `Ancestors`.
+- On Confluence Cloud, API tokens with scopes need the granular scopes listed in `about_ConfluencePS_Authentication`.
+
+### Fixed
+
+- Fixed `410 Gone` errors on Confluence Cloud by using the REST API v2 for pages, child pages, spaces, and for reading labels and attachments and removing attachments.
 
 ## v2.5.2 - 2026-08-24
 

@@ -61,6 +61,8 @@
         $resourceApi = "$ApiUri/content/{0}"
 
         $authAndApiUri = Copy-CommonParameter -InputObject $PSBoundParameters -AdditionalParameter "ApiUri"
+        $authentication = Copy-CommonParameter -InputObject $PSBoundParameters
+        $cloudApiUri = Resolve-CloudApiUri @authAndApiUri
         # If -Convert is flagged, call ConvertTo-ConfluenceStorageFormat against the -Body
         if ($Convert) {
             Write-Verbose '[$($MyInvocation.MyCommand.Name)] -Convert flag active; converting content to Confluence storage format'
@@ -130,11 +132,38 @@
             }
         }
 
+        if ($cloudApiUri) {
+            $targetPageID = if ($InputObject) { $InputObject.ID } else { $PageID }
+            $iwParameters["Uri"] = "$cloudApiUri/pages/$targetPageID"
+            $Content = @{
+                id      = "$targetPageID"
+                status  = "current"
+                title   = $Content.title
+                body    = $Content.body
+                version = $Content.version
+            }
+            if ($ParentID) {
+                $Content.parentId = "$ParentID"
+            }
+        }
+
         $iwParameters["Body"] = $Content | ConvertTo-Json
 
         Write-Debug "[$($MyInvocation.MyCommand.Name)] Content to be sent: $($Content | Out-String)"
         If ($PSCmdlet.ShouldProcess("Page $($Content.title)")) {
-            Invoke-Method @iwParameters
+            $page = Invoke-Method @iwParameters
+            if ($cloudApiUri -and $page) {
+                try {
+                    $page | Add-CloudPageContext @authentication -CloudApiUri $cloudApiUri -ErrorAction Stop
+                }
+                catch {
+                    Write-Warning "Page $($page.ID) was updated, but not all of its details could be read: $_"
+                    $page
+                }
+            }
+            else {
+                $page
+            }
         }
     }
 

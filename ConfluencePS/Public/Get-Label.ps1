@@ -37,6 +37,12 @@
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
 
         $resourceApi = "$ApiUri/content/{0}/label"
+
+        $authAndApiUri = Copy-CommonParameter -InputObject $PSBoundParameters -AdditionalParameter "ApiUri"
+        if ($cloudApiUri = Resolve-CloudApiUri @authAndApiUri) {
+            $resourceApi = "$cloudApiUri/pages/{0}/labels"
+            $PageSize = [Math]::Min($PageSize, 250)
+        }
     }
 
     PROCESS {
@@ -66,7 +72,6 @@
                 $InputObject = $_
             }
             else {
-                $authAndApiUri = Copy-CommonParameter -InputObject $PSBoundParameters -AdditionalParameter "ApiUri"
                 $InputObject = Get-Page -PageID $_page @authAndApiUri
             }
             $iwParameters["Uri"] = $resourceApi -f $_page

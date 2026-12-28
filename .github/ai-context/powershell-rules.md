@@ -71,7 +71,7 @@ DataCenter track requires `CI_CONFLUENCE_TYPE=DataCenter`, `CI_CONFLUENCE_URL`, 
 
 ## Supported API Reference Tracks
 
-- Cloud (supported research target): Confluence Cloud REST API (`/wiki/rest/api`): https://developer.atlassian.com/cloud/confluence/rest/
+- Cloud (supported research target): Confluence Cloud REST API v2 (`/wiki/api/v2`), and v1 (`/wiki/rest/api`) only for what v2 lacks: https://developer.atlassian.com/cloud/confluence/rest/v2/intro/
 - Data Center/Server (supported research target): Confluence Server REST API (`/rest/api`): https://docs.atlassian.com/ConfluenceServer/rest/latest/
 - Before adopting an endpoint/field, verify behavior against both references unless the task is explicitly Cloud-only or Data Center-only.
 

@@ -125,8 +125,11 @@
             }
         }
 
+        $isCloudApiV2 = $Uri.AbsolutePath -match '/api/v2/'
+
         #add 'start' query parameter if Paging with Skip is being used
-        if (($PSCmdlet.PagingParameters) -and ($PSCmdlet.PagingParameters.Skip)) {
+        #Cloud REST API v2 has no such parameter; the results are skipped after they are received
+        if (($PSCmdlet.PagingParameters) -and ($PSCmdlet.PagingParameters.Skip) -and (-not $isCloudApiV2)) {
             $GetParameters["start"] = $PSCmdlet.PagingParameters.Skip
         }
         $paginationGetParameters = $null
@@ -367,6 +370,19 @@
                             if ($hasResults) {
                                 $result = $response.results
                             }
+                            $remainingSkip = 0
+                            if ($hasResults -and $isCloudApiV2) {
+                                $skip = [Math]::Min($PSCmdlet.PagingParameters.Skip, @($result).Count)
+                                $remainingSkip = $PSCmdlet.PagingParameters.Skip - $skip
+                                $result = $result | Select-Object -Skip $skip
+
+                                # Links of the items are relative to a base that only the response has
+                                if ($OutputType) {
+                                    $result | Where-Object { $_._links } | ForEach-Object {
+                                        $_._links | Add-Member -NotePropertyName base -NotePropertyValue $response._links.base -Force
+                                    }
+                                }
+                            }
                             if ($OutputType) {
                                 # Results shall be casted to custom objects (see ValidateSet)
                                 Write-Verbose "[$($MyInvocation.MyCommand.Name)] Outputting results as $($OutputType.FullName)"
@@ -386,7 +402,14 @@
                                 $script:PSDefaultParameterValues.Remove("$($MyInvocation.MyCommand.Name):IncludeTotalCount")
 
                                 $parameters = Copy-CommonParameter -InputObject $PSBoundParameters -AdditionalParameter @("Method", "Headers", "OutputType", "TimeoutSec")
-                                $parameters['Uri'] = "{0}{1}" -f $response._links.base, $response._links.next
+                                if ($isCloudApiV2) {
+                                    # `next` repeats the context path that `base` ends with
+                                    $parameters['Uri'] = ($Uri -replace '/api/v2/.*$') + ($response._links.next -replace '^.*?(?=/api/v2/)')
+                                    if ($remainingSkip) { $parameters['Skip'] = $remainingSkip }
+                                }
+                                else {
+                                    $parameters['Uri'] = "{0}{1}" -f $response._links.base, $response._links.next
+                                }
                                 if ($paginationGetParameters) {
                                     $parameters['GetParameters'] = $paginationGetParameters
                                     $nextUriBuilder = [System.UriBuilder]$parameters['Uri']

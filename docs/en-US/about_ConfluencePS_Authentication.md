@@ -52,6 +52,15 @@ Set-ConfluenceInfo -BaseURI $env:CONFLUENCE_CLOUD_URL -Credential $credential
 
 Store the full Cloud URL, including `/wiki`, in `CONFLUENCE_CLOUD_URL`.
 
+An API token without scopes needs no further setup.
+An API token with scopes needs these granular scopes to read, write and delete pages and attachments, in addition to the scopes for searching, labels, uploads and spaces:
+
+- `read:space:confluence`
+- `read:page:confluence`, `write:page:confluence` and `delete:page:confluence`
+- `read:attachment:confluence` and `delete:attachment:confluence`
+- `read:content.metadata:confluence` for the ancestors of a page
+- `read:hierarchical-content:confluence` for child pages
+
 ## Confluence Data Center and Server
 
 For Confluence Data Center or Server, use the authentication method configured for your instance.

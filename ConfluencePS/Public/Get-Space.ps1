@@ -33,6 +33,9 @@
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
 
         $resourceApi = "$ApiUri/space{0}"
+
+        $authAndApiUri = Copy-CommonParameter -InputObject $PSBoundParameters -AdditionalParameter "ApiUri"
+        $cloudApiUri = Resolve-CloudApiUri @authAndApiUri
     }
 
     PROCESS {
@@ -52,7 +55,41 @@
             $iwParameters[$_] = $PSCmdlet.PagingParameters.$_
         }
 
-        if ($SpaceKey) {
+        if ($cloudApiUri) {
+            $iwParameters["Uri"] = "$cloudApiUri/spaces"
+            $iwParameters["GetParameters"] = @{
+                "description-format" = "plain"
+                "include-icon"       = "true"
+                limit                = [Math]::Min($PageSize, 250)
+            }
+
+            if (-not $SpaceKey) {
+                Invoke-Method @iwParameters
+                return
+            }
+
+            $iwParameters.Remove("Skip")
+            foreach ($_space in $SpaceKey) {
+                $iwParameters["GetParameters"]["keys"] = $_space
+
+                $result = Invoke-Method @iwParameters
+                if ($result) {
+                    $result
+                }
+                else {
+                    # API v2 answers with an empty list; report it like the 404 of the v1 endpoint
+                    $errorItem = [System.Management.Automation.ErrorRecord]::new(
+                        ([System.ArgumentException]"Invalid Server Response"),
+                        "InvalidResponse.Status404",
+                        [System.Management.Automation.ErrorCategory]::InvalidResult,
+                        $_space
+                    )
+                    $errorItem.ErrorDetails = "No space with key '$_space' found."
+                    $PSCmdlet.WriteError($errorItem)
+                }
+            }
+        }
+        elseif ($SpaceKey) {
             foreach ($_space in $SpaceKey) {
                 $iwParameters["Uri"] = $resourceApi -f "/$_space"
 

@@ -116,8 +116,9 @@ Describe 'Space integration tests' -Tag Integration, Cloud, DataCenter {
     Context 'Invoke-ConfluenceMethod' {
         BeforeAll {
             if ($script:fixture.IsConfigured) {
-                $script:invokeMethodSpaceResults = Invoke-ConfluenceMethod -Uri "$($script:fixture.ApiUri)/space" -GetParameters @{ limit = 1 } -Credential $script:fixture.Credential -ErrorAction Stop
-                $script:invokeMethodTypedSpaceResults = Invoke-ConfluenceMethod -Uri "$($script:fixture.ApiUri)/space" -GetParameters @{ limit = 1 } -Credential $script:fixture.Credential -OutputType ([ConfluencePS.Space]) -ErrorAction Stop
+                $spacesUri = if ($script:fixture.Environment.IsCloud) { "$($script:fixture.Environment.CloudUrl)/api/v2/spaces" } else { "$($script:fixture.ApiUri)/space" }
+                $script:invokeMethodSpaceResults = Invoke-ConfluenceMethod -Uri $spacesUri -GetParameters @{ limit = 1 } -Credential $script:fixture.Credential -ErrorAction Stop
+                $script:invokeMethodTypedSpaceResults = Invoke-ConfluenceMethod -Uri $spacesUri -GetParameters @{ limit = 1 } -Credential $script:fixture.Credential -OutputType ([ConfluencePS.Space]) -ErrorAction Stop
             }
         }
 
@@ -169,8 +170,8 @@ Describe 'Space integration tests' -Tag Integration, Cloud, DataCenter {
             $script:fixture.Spaces.Remove($script:spaceParameterKey)
 
             Start-Sleep -Seconds 20
-            { Get-ConfluenceSpace -Key $script:spaceObjectKey -ErrorAction Stop } | Should -Throw
-            { Get-ConfluenceSpace -Key $script:spaceParameterKey -ErrorAction Stop } | Should -Throw
+            { Get-ConfluenceSpace -Key $script:spaceObjectKey -ErrorAction Stop } | Should -Throw -ErrorId 'InvalidResponse.Status404*'
+            { Get-ConfluenceSpace -Key $script:spaceParameterKey -ErrorAction Stop } | Should -Throw -ErrorId 'InvalidResponse.Status404*'
         }
     }
 }

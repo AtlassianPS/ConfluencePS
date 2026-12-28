@@ -27,7 +27,12 @@ InModuleScope ConfluencePS {
             }
         }
 
+        AfterAll {
+            $script:cloudApiCache = @{}
+        }
+
         BeforeEach {
+            $script:cloudApiCache = @{}
             Mock Get-ServerInformation -ModuleName ConfluencePS { [ConfluencePS.ServerInformation]@{ DeploymentType = 'Cloud' } }
             Mock Invoke-Method -ModuleName ConfluencePS {}
         }
