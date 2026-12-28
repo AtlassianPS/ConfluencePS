@@ -43,7 +43,7 @@ InModuleScope ConfluencePS {
             $result.Comment | Should -Be "note"
             $result.Version.Number | Should -Be 2
             Should -Invoke -CommandName Invoke-WebRequest -ModuleName ConfluencePS -Exactly -Times 1 -Scope It -ParameterFilter {
-                "$Uri" -match "/attachments[?].*mediaType=text%2fplain"
+                $Uri.AbsoluteUri -match "/attachments[?].*mediaType=text%2fplain"
             }
             $result.URL | Should -Be "https://tenant.atlassian.net/wiki/download/attachments/42/Test.txt"
         }
