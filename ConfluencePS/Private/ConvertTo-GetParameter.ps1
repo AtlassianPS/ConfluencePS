@@ -15,7 +15,8 @@
 
     PROCESS {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Making HTTP get parameter string out of a hashtable"
-        foreach ($key in $InputObject.Keys) {
+        # `$InputObject.Keys` would return the value of a parameter named `keys`
+        foreach ($key in $InputObject.GetEnumerator().Name) {
             $encodedKey = ConvertTo-URLEncoded -InputString ([string]$key)
             $encodedValue = if ($null -eq $InputObject[$key]) {
                 ""

@@ -33,6 +33,7 @@ Use your Atlassian account email address as the credential username and the API 
 
 Cloud site URLs must include `/wiki` when passed to `Set-ConfluenceInfo`.
 For example, use `https://yournamehere.atlassian.net/wiki`, not only `https://yournamehere.atlassian.net`.
+If your company opens Confluence with a custom domain, use that address, for example `https://docs.yourcompany.com/wiki`.
 
 ```powershell
 $credential = Get-Credential -UserName 'me@example.com'
@@ -51,6 +52,30 @@ Set-ConfluenceInfo -BaseURI $env:CONFLUENCE_CLOUD_URL -Credential $credential
 ```
 
 Store the full Cloud URL, including `/wiki`, in `CONFLUENCE_CLOUD_URL`.
+
+[A custom domain does not accept API tokens](https://jira.atlassian.com/browse/AX-649).
+`Set-ConfluenceInfo` therefore asks the custom domain which site it belongs to, without sending your credentials, and all commands then use the Atlassian API gateway for that site.
+Run it with `-Verbose` to see the result.
+If the lookup fails, use the address your browser shows after you open Confluence.
+The `-ApiUri` parameter of a single command does not accept a custom domain.
+
+An API token without scopes needs no further setup.
+An API token with scopes only works with the address of the Atlassian API gateway.
+With a custom domain, `Set-ConfluenceInfo` uses the gateway already.
+Otherwise, supply its address.
+You find the `cloudId` of your site at `https://yournamehere.atlassian.net/_edge/tenant_info`.
+
+```powershell
+Set-ConfluenceInfo -BaseURI 'https://api.atlassian.com/ex/confluence/<cloudId>/wiki' -Credential $credential
+```
+
+Such a token needs these granular scopes to read, write and delete pages and attachments, in addition to the scopes for searching, labels, uploads and spaces:
+
+- `read:space:confluence`
+- `read:page:confluence`, `write:page:confluence` and `delete:page:confluence`
+- `read:attachment:confluence` and `delete:attachment:confluence`
+- `read:content.metadata:confluence` for the ancestors of a page
+- `read:hierarchical-content:confluence` for child pages
 
 ## Confluence Data Center and Server
 

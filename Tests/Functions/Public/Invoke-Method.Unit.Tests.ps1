@@ -10,6 +10,8 @@ BeforeDiscovery {
 InModuleScope ConfluencePS {
     Describe "Invoke-Method" -Tag 'Unit' {
         BeforeAll {
+            . "$PSScriptRoot/../../Helpers/TestTools.ps1"
+
             if (-not ("System.Net.Http.HttpResponseMessage" -as [Type])) {
                 Add-Type -AssemblyName System.Net.Http
             }
@@ -28,23 +30,6 @@ namespace ConfluencePS.Tests {
     }
 }
 "@
-            }
-
-            function script:New-FakeWebResponse {
-                param(
-                    [int]$StatusCode = 200,
-                    [string]$Json = '{"results":[]}',
-                    [hashtable]$Headers = @{}
-                )
-
-                $statusCodeEnum = [System.Enum]::ToObject([System.Net.HttpStatusCode], $StatusCode)
-
-                [PSCustomObject]@{
-                    StatusCode       = $statusCodeEnum
-                    Content          = $Json
-                    RawContentStream = [System.IO.MemoryStream]::new([System.Text.Encoding]::UTF8.GetBytes($Json))
-                    Headers          = $Headers
-                }
             }
 
             Mock Set-TlsLevel -ModuleName ConfluencePS {}
@@ -329,6 +314,20 @@ namespace ConfluencePS.Tests {
             } -Exactly -Times 1 -Scope It
         }
 
+        It "sends a DELETE that meets a conflict <Times> time(s) to <Uri>" -TestCases @(
+            @{ Uri = "https://tenant.atlassian.net/wiki/api/v2/attachments/1"; Times = 4 }
+            @{ Uri = "https://confluence.example.com/rest/api/content/1"; Times = 1 }
+        ) {
+            Mock Invoke-WebRequest -ModuleName ConfluencePS {
+                New-FakeWebResponse -StatusCode 409 -Json '{"message":"conflict"}'
+            }
+
+            { Invoke-Method -Uri $Uri -Method Delete -ErrorAction Stop -WarningAction SilentlyContinue } |
+                Should -Throw -ErrorId "InvalidResponse.Status409*"
+
+            Should -Invoke -CommandName Invoke-WebRequest -ModuleName ConfluencePS -Exactly -Times $Times -Scope It
+        }
+
         It "does not retry non-idempotent methods by default" {
             Mock Invoke-WebRequest -ModuleName ConfluencePS {
                 New-FakeWebResponse -StatusCode 429 -Json '{"message":"rate limited"}' -Headers @{ "Retry-After" = "1" }
@@ -463,6 +462,65 @@ namespace ConfluencePS.Tests {
             $thrown | Should -Not -BeNullOrEmpty
             $thrown.ErrorDetails | Should -Not -BeNullOrEmpty
             $thrown.ErrorDetails.Message | Should -Match "Field problem from response content"
+        }
+
+        It "follows the relative next link of the Cloud REST API v2 and keeps the cursor" {
+            Mock Invoke-WebRequest -ModuleName ConfluencePS {
+                if ("$Uri" -match 'cursor=') {
+                    New-FakeWebResponse -Json '{"results":[{"id":"2"}],"_links":{"base":"https://example.com/wiki"}}'
+                }
+                else {
+                    New-FakeWebResponse -Json '{"results":[{"id":"1"}],"_links":{"base":"https://example.com/wiki","next":"/wiki/api/v2/pages?limit=1&cursor=a%2F%2Fb%2Bc%3D%3D"}}'
+                }
+            }
+
+            $result = Invoke-Method -Uri "$ApiUri/pages" -GetParameters @{ limit = 1; keys = 9 } -ErrorAction Stop
+
+            $result.id | Should -Be @("1", "2")
+            Should -Invoke -CommandName Invoke-WebRequest -ModuleName ConfluencePS -Exactly -Times 1 -Scope It -ParameterFilter {
+                $query = [System.Web.HttpUtility]::ParseQueryString(([Uri]$Uri).Query)
+                ("$Uri" -like "$ApiUri/pages[?]*") -and
+                ($query["cursor"] -eq "a//b+c==") -and
+                ($query["keys"] -eq "9") -and
+                ($query["limit"] -eq "1")
+            }
+        } -TestCases @(
+            @{ ApiUri = "https://example.com/wiki/api/v2" }
+            @{ ApiUri = "https://api.atlassian.com/ex/confluence/0000/wiki/api/v2" }
+        )
+
+        It "stays on the gateway when a v1 search has more pages" {
+            Mock Invoke-WebRequest -ModuleName ConfluencePS {
+                if ("$Uri" -match 'cursor=') {
+                    New-FakeWebResponse -Json '{"results":[{"id":"2"}],"_links":{"base":"https://tenant.atlassian.net/wiki"}}'
+                }
+                else {
+                    New-FakeWebResponse -Json '{"results":[{"id":"1"}],"_links":{"base":"https://tenant.atlassian.net/wiki","next":"/rest/api/content/search?cursor=x"}}'
+                }
+            }
+
+            $result = Invoke-Method -Uri "https://api.atlassian.com/ex/confluence/0000/wiki/rest/api/content/search" -GetParameters @{ cql = "type=page" } -ErrorAction Stop
+
+            $result.id | Should -Be @("1", "2")
+            Should -Invoke -CommandName Invoke-WebRequest -ModuleName ConfluencePS -Exactly -Times 2 -Scope It -ParameterFilter {
+                "$Uri" -like "https://api.atlassian.com/ex/confluence/0000/wiki/rest/api/content/search[?]*"
+            }
+        }
+
+        It "skips results of the Cloud REST API v2 across pages" {
+            Mock Invoke-WebRequest -ModuleName ConfluencePS {
+                if ("$Uri" -match 'cursor=') {
+                    New-FakeWebResponse -Json '{"results":[{"id":"3"},{"id":"4"}],"_links":{}}'
+                }
+                else {
+                    New-FakeWebResponse -Json '{"results":[{"id":"1"},{"id":"2"}],"_links":{"next":"/wiki/api/v2/pages?cursor=x"}}'
+                }
+            }
+
+            $result = Invoke-Method -Uri "https://example.com/wiki/api/v2/pages" -GetParameters @{ limit = 2 } -Skip 3 -ErrorAction Stop
+
+            $result.id | Should -Be "4"
+            Should -Invoke -CommandName Invoke-WebRequest -ModuleName ConfluencePS -Exactly -Times 0 -Scope It -ParameterFilter { "$Uri" -match 'start=' }
         }
     }
 }

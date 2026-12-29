@@ -113,7 +113,9 @@ Before merging: ensure the Windows PowerShell 5.1 CI test job is green.
 
 ### Supported API References (Cloud + Data Center)
 
-- Cloud track: Confluence Cloud REST API documentation (`/wiki/rest/api` surface): https://developer.atlassian.com/cloud/confluence/rest/
+- Cloud track: Confluence Cloud REST API v2 (`/wiki/api/v2` surface): https://developer.atlassian.com/cloud/confluence/rest/v2/intro/
+- Atlassian removes v1 endpoints (`/wiki/rest/api`) from Cloud once v2 replaces them; they then answer `410 Gone`, although their documentation may still exist. Use v1 on Cloud only for what v2 lacks, such as search, label changes and attachment uploads.
+- `Resolve-CloudApiUri` decides whether a command uses v2.
 - Data Center/Server track: Confluence Server REST API documentation (`/rest/api` surface): https://docs.atlassian.com/ConfluenceServer/rest/latest/
 - When researching or implementing API changes, verify both tracks and avoid Cloud-only endpoint assumptions unless the change explicitly scopes Cloud.
 

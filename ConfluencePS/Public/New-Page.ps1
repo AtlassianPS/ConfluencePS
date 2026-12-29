@@ -63,6 +63,8 @@
 
         #this is the splat hashtable that passes the auth and uri to calls but not Invoke-Method, i.e. Get-Page
         $authAndApiUri = Copy-CommonParameter -InputObject $PSBoundParameters -AdditionalParameter "ApiUri"
+        $authentication = Copy-CommonParameter -InputObject $PSBoundParameters
+        $cloudApiUri = Resolve-CloudApiUri -ApiUri $ApiUri
     }
 
     PROCESS {
@@ -123,11 +125,48 @@
             }
         }
 
+        $targetSpaceKey = $Content.space.key
+        if ($cloudApiUri) {
+            if (-not $targetSpaceKey) {
+                throw [System.ArgumentException]"The space of the new page is unknown."
+            }
+            $targetSpace = Get-Space -SpaceKey $targetSpaceKey @authAndApiUri
+            if (-not $targetSpace) { return }
+
+            $iwParameters['Uri'] = "$cloudApiUri/pages"
+            $parentPage = $Content.ancestors | Select-Object -Last 1
+            $Content = @{
+                spaceId = "$($targetSpace.Id)"
+                status  = "current"
+                title   = $Content.title
+                body    = $Content.body
+            }
+            if ($parentPage) {
+                $Content.parentId = "$($parentPage.id)"
+            }
+            else {
+                # Otherwise, the page becomes a child of the homepage of the space
+                $iwParameters['Uri'] += "?root-level=true"
+            }
+        }
+
         $iwParameters["Body"] = $Content | ConvertTo-Json
 
         Write-Debug "[$($MyInvocation.MyCommand.Name)] Content to be sent: $($Content | Out-String)"
-        If ($PSCmdlet.ShouldProcess("Space $($Content.space.key)")) {
-            Invoke-Method @iwParameters
+        If ($PSCmdlet.ShouldProcess("Space $targetSpaceKey")) {
+            $page = Invoke-Method @iwParameters
+            if ($cloudApiUri -and $page) {
+                try {
+                    $page | Add-CloudPageContext @authentication -CloudApiUri $cloudApiUri -SpaceCache @{ $targetSpace.Id = $targetSpace } -ErrorAction Stop
+                }
+                catch {
+                    Write-Warning "Page $($page.ID) was created, but not all of its details could be read: $_"
+                    $page
+                }
+            }
+            else {
+                $page
+            }
         }
     }
 

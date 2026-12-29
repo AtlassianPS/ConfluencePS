@@ -125,8 +125,11 @@
             }
         }
 
+        $isCloudApiV2 = $Uri.AbsolutePath -match '/api/v2/'
+
         #add 'start' query parameter if Paging with Skip is being used
-        if (($PSCmdlet.PagingParameters) -and ($PSCmdlet.PagingParameters.Skip)) {
+        #Cloud REST API v2 has no such parameter; the results are skipped after they are received
+        if (($PSCmdlet.PagingParameters) -and ($PSCmdlet.PagingParameters.Skip) -and (-not $isCloudApiV2)) {
             $GetParameters["start"] = $PSCmdlet.PagingParameters.Skip
         }
         $paginationGetParameters = $null
@@ -244,7 +247,7 @@
             # Test response Headers if Confluence requires a CAPTCHA
             Test-Captcha -InputObject $webResponse
 
-            $shouldRetry = Test-ServerResponse -InputObject $webResponse -Method $Method -RetryCount $retryCount -MaxRetries $maxRetries
+            $shouldRetry = Test-ServerResponse -InputObject $webResponse -Method $Method -RetryCount $retryCount -MaxRetries $maxRetries -IsCloudApiV2:$isCloudApiV2
             if ($shouldRetry) {
                 $retryCount++
             }
@@ -302,7 +305,10 @@
                             $errorMessages += @($responseObject.errors.PSObject.Properties | ForEach-Object { [string]$_.Value })
                         }
                         else {
-                            $errorMessages += @($responseObject.errors | ForEach-Object { [string]$_ })
+                            $errorMessages += @($responseObject.errors | ForEach-Object {
+                                    # Cloud REST API v2 sends objects
+                                    if ($_.title) { @($_.title, $_.detail | Where-Object { $_ }) -join ': ' } else { [string]$_ }
+                                })
                         }
                     }
                 }
@@ -367,6 +373,19 @@
                             if ($hasResults) {
                                 $result = $response.results
                             }
+                            $remainingSkip = 0
+                            if ($hasResults -and $isCloudApiV2) {
+                                $skip = [Math]::Min($PSCmdlet.PagingParameters.Skip, @($result).Count)
+                                $remainingSkip = $PSCmdlet.PagingParameters.Skip - $skip
+                                $result = $result | Select-Object -Skip $skip
+
+                                # Links of the items are relative to a base that only the response has
+                                if ($OutputType) {
+                                    $result | Where-Object { $_._links } | ForEach-Object {
+                                        $_._links | Add-Member -NotePropertyName base -NotePropertyValue $response._links.base -Force
+                                    }
+                                }
+                            }
                             if ($OutputType) {
                                 # Results shall be casted to custom objects (see ValidateSet)
                                 Write-Verbose "[$($MyInvocation.MyCommand.Name)] Outputting results as $($OutputType.FullName)"
@@ -386,12 +405,21 @@
                                 $script:PSDefaultParameterValues.Remove("$($MyInvocation.MyCommand.Name):IncludeTotalCount")
 
                                 $parameters = Copy-CommonParameter -InputObject $PSBoundParameters -AdditionalParameter @("Method", "Headers", "OutputType", "TimeoutSec")
-                                $parameters['Uri'] = "{0}{1}" -f $response._links.base, $response._links.next
+                                if ($remainingSkip) { $parameters['Skip'] = $remainingSkip }
+                                if ($isCloudApiV2 -or (Resolve-CloudApiUri -ApiUri $Uri)) {
+                                    # `base` is the address of the site, also when the request went to the gateway
+                                    # `next` can repeat the context path that `base` ends with
+                                    $apiRoot = '/(?:api/v2|rest/api)/'
+                                    $parameters['Uri'] = ($Uri -replace "$apiRoot.*$") + ($response._links.next -replace "^.*?(?=$apiRoot)")
+                                }
+                                else {
+                                    $parameters['Uri'] = "{0}{1}" -f $response._links.base, $response._links.next
+                                }
                                 if ($paginationGetParameters) {
                                     $parameters['GetParameters'] = $paginationGetParameters
                                     $nextUriBuilder = [System.UriBuilder]$parameters['Uri']
                                     $nextQueryParameters = [System.Web.HttpUtility]::ParseQueryString($nextUriBuilder.Query)
-                                    foreach ($key in $paginationGetParameters.Keys) {
+                                    foreach ($key in $paginationGetParameters.GetEnumerator().Name) {
                                         if ($nextQueryParameters.AllKeys -notcontains $key) {
                                             $nextQueryParameters[[string]$key] = [string]$paginationGetParameters[$key]
                                         }

@@ -27,6 +27,9 @@ Get-ConfluenceSpace -ApiUri <Uri> [-Credential <PSCredential>]
 
 Return all Confluence spaces, optionally filtering by Key.
 
+On Confluence Cloud, `Homepage` contains only the ID of the page.
+Pass the space to Get-ConfluencePage to get its pages.
+
 ## EXAMPLES
 
 ### -------------------------- EXAMPLE 1 --------------------------

@@ -32,6 +32,9 @@
                             if ($_.homepage -is [PSCustomObject]) {
                                 ConvertTo-Page $_.homepage
                             }
+                            elseif ($_.homepageId) {
+                                [ConfluencePS.Page]@{ ID = $_.homepageId }
+                            }
                             else { $null } # homepage might be a string
                         }
                     }

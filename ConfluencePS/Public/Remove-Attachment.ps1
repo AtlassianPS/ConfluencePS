@@ -32,6 +32,10 @@
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
 
         $resourceApi = "$ApiUri/content/{0}"
+
+        if ($cloudApiUri = Resolve-CloudApiUri -ApiUri $ApiUri) {
+            $resourceApi = "$cloudApiUri/attachments/{0}"
+        }
     }
 
     PROCESS {

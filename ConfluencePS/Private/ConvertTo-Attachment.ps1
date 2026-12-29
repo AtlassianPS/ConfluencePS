@@ -19,9 +19,14 @@
             if ($_.container.id) {
                 $PageId = $_.container.id
             }
+            elseif ($_.pageId) {
+                $PageId = $_.pageId
+            }
             else {
                 [UInt32]$PageID = $_._expandable.container -replace '^.*\/content\/', ''
             }
+            # Cloud REST API v2 has these properties on the attachment itself
+            $extensions = if ($_.extensions) { $_.extensions } else { $_ }
 
             [ConfluencePS.Attachment](ConvertTo-Hashtable -InputObject ($object | Select-Object `
                     @{Name = "id"; Expression = {
@@ -35,15 +40,15 @@
                         }
                     },
                     @{Name = "mediatype"; Expression = {
-                            $_.extensions.mediaType
+                            $extensions.mediaType
                         }
                     },
                     @{Name = "filesize"; Expression = {
-                            [convert]::ToInt32($_.extensions.fileSize, 10)
+                            [convert]::ToInt32($extensions.fileSize, 10)
                         }
                     },
                     @{Name = "comment"; Expression = {
-                            $_.extensions.comment
+                            $extensions.comment
                         }
                     },
                     @{Name = "spacekey"; Expression = {

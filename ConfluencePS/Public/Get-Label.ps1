@@ -37,6 +37,11 @@
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
 
         $resourceApi = "$ApiUri/content/{0}/label"
+
+        if ($cloudApiUri = Resolve-CloudApiUri -ApiUri $ApiUri) {
+            $resourceApi = "$cloudApiUri/pages/{0}/labels"
+            $PageSize = [Math]::Min($PageSize, 250)
+        }
     }
 
     PROCESS {

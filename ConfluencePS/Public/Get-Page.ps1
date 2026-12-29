@@ -104,6 +104,20 @@
         }
 
         $iwParameters['OutputType'] = [ConfluencePS.Page]
+
+        # Search is only available in v1, also on Cloud
+        $cloudApiUri = $null
+        if (-not ($Label -or $Query)) {
+            $authentication = Copy-CommonParameter -InputObject $PSBoundParameters
+            $cloudApiUri = Resolve-CloudApiUri -ApiUri $ApiUri
+        }
+        if ($cloudApiUri) {
+            $spaceCache = @{}
+            $iwParameters['GetParameters'] = @{}
+            if (-not $ExcludePageBody) {
+                $iwParameters['GetParameters']['body-format'] = 'storage'
+            }
+        }
     }
 
     PROCESS {
@@ -122,6 +136,14 @@
         switch -regex ($PsCmdlet.ParameterSetName) {
             "byId" {
                 foreach ($_pageID in $PageID) {
+                    if ($cloudApiUri) {
+                        $iwParameters["Uri"] = "$cloudApiUri/pages/$_pageID"
+
+                        Invoke-Method @iwParameters |
+                            Add-CloudPageContext @authentication -CloudApiUri $cloudApiUri -SpaceCache $spaceCache
+                        continue
+                    }
+
                     $iwParameters["Uri"] = $resourceApi -f "/$_pageID"
 
                     Invoke-Method @iwParameters
@@ -130,6 +152,27 @@
             }
             "bySpace" {
                 # This includes 'bySpaceObject'
+                if ($cloudApiUri) {
+                    if (-not $SpaceKey) {
+                        throw [System.ArgumentException]"The space has no key."
+                    }
+                    # Without a space ID, the server would return the pages of all spaces
+                    $targetSpace = Get-Space -SpaceKey $SpaceKey @authentication -ApiUri $ApiUri
+                    if (-not $targetSpace) { return }
+                    $spaceCache[$targetSpace.Id] = $targetSpace
+
+                    $iwParameters["Uri"] = "$cloudApiUri/pages"
+                    $iwParameters["GetParameters"]["space-id"] = $targetSpace.Id
+                    $iwParameters["GetParameters"]["status"] = "current"
+                    $iwParameters["GetParameters"]["limit"] = [Math]::Min($PageSize, 250)
+
+                    # Fetching all ancestors would take a request per page
+                    Invoke-Method @iwParameters |
+                        Add-CloudPageContext @authentication -CloudApiUri $cloudApiUri -SpaceCache $spaceCache -ExcludeAncestors |
+                        Where-Object { (-not $Title) -or ($_.Title -like "$Title") }
+                    break
+                }
+
                 $iwParameters["Uri"] = $resourceApi -f ''
                 $iwParameters["GetParameters"]["type"] = "page"
                 if ($SpaceKey) { $iwParameters["GetParameters"]["spaceKey"] = $SpaceKey }

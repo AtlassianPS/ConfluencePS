@@ -66,6 +66,9 @@ Get-ConfluencePage -ApiUri <Uri> [-Credential <PSCredential>]
 Return Confluence pages, filtered by ID, Name, or Space.
 Pass the optional parameter -ExcludePageBody to avoid fetching the pages' HTML content.
 
+On Confluence Cloud, pages that are requested by space contain only their direct parent in `Ancestors`.
+Request a page by ID to get all its ancestors.
+
 ## EXAMPLES
 
 ### -------------------------- EXAMPLE 1 --------------------------

@@ -37,6 +37,9 @@
 
     BEGIN {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+
+        $authAndApiUri = Copy-CommonParameter -InputObject $PSBoundParameters -AdditionalParameter "ApiUri"
+        $cloudApiUri = Resolve-CloudApiUri -ApiUri $ApiUri
     }
 
     PROCESS {
@@ -70,7 +73,30 @@
             $iwParameters[$_] = $PSCmdlet.PagingParameters.$_
         }
 
+        if ($cloudApiUri) {
+            $iwParameters['GetParameters'].Remove('expand')
+            $iwParameters['GetParameters']['status'] = 'current'
+            $iwParameters['GetParameters']['limit'] = [Math]::Min($PageSize, 250)
+        }
+
         foreach ($_PageID in $PageID) {
+            if ($cloudApiUri) {
+                $iwParameters['Uri'] = "$cloudApiUri/pages/$_PageID/attachments"
+                $spaceKey = if ($_ -is [ConfluencePS.Page]) { $_.Space.Key }
+
+                foreach ($attachment in (Invoke-Method @iwParameters)) {
+                    # -IncludeTotalCount adds a number to the output
+                    if ($attachment -is [ConfluencePS.Attachment]) {
+                        if (-not $spaceKey) {
+                            $spaceKey = (Get-Page -PageID $_PageID -ExcludePageBody @authAndApiUri).Space.Key
+                        }
+                        $attachment.SpaceKey = $spaceKey
+                    }
+                    $attachment
+                }
+                continue
+            }
+
             $iwParameters['Uri'] = "$ApiUri/content/{0}/child/attachment" -f $_PageID
 
             Invoke-Method @iwParameters

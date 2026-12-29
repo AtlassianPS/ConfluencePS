@@ -37,6 +37,8 @@
 
     BEGIN {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
+
+        $cloudApiUri = Resolve-CloudApiUri -ApiUri $ApiUri
     }
 
     PROCESS {
@@ -56,6 +58,13 @@
         #'ValueFromPipelineByPropertyName = $true' and '[Alias('ID')]' on the PageID Parameter.
         if ($PsCmdlet.ParameterSetName -eq "byObject") {
             $PageID = $InputObject.ID
+        }
+
+        if ($cloudApiUri) {
+            $cloudParameters = [hashtable]$PSBoundParameters
+            $cloudParameters.Remove('ApiUri')
+            Get-CloudChildPage @cloudParameters -CloudApiUri $cloudApiUri
+            return
         }
 
         $baseGetParameters = @{

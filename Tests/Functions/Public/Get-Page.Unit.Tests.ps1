@@ -110,6 +110,7 @@ InModuleScope ConfluencePS {
         }
 
         It "sets prefixed defaults when called from inside a function" {
+            Mock Resolve-CloudGatewayUri -ModuleName ConfluencePS {}
             function Set-TestConfluenceDefaults {
                 Set-Info -BaseUri "https://example.com/wiki"
             }
@@ -117,6 +118,72 @@ InModuleScope ConfluencePS {
             Set-TestConfluenceDefaults
 
             $script:PSDefaultParameterValues["Get-ConfluencePage:ApiUri"] | Should -Be "https://example.com/wiki/rest/api"
+        }
+    }
+
+    Describe "Get-Page on Confluence Cloud" -Tag 'Unit' {
+        BeforeAll {
+            . "$PSScriptRoot/../../Helpers/TestTools.ps1"
+
+            $apiUri = "https://tenant.atlassian.net/wiki/rest/api"
+            $pageJson = '{"id":"42","status":"current","title":"Echo Base","spaceId":"5","parentId":"11","version":{"number":3,"createdAt":"2026-12-28T01:02:03Z","authorId":"abc"},"body":{"storage":{"value":"<p>Hi</p>"}},"_links":{"webui":"/spaces/HOTH/pages/42","tinyui":"/x/Kg","base":"https://tenant.atlassian.net/wiki"}}'
+        }
+
+        BeforeEach {
+            Mock Invoke-WebRequest -ModuleName ConfluencePS {
+                $path = ([Uri]$Uri).AbsolutePath -replace '^/wiki/api/v2'
+                switch ($path) {
+                    "/spaces" { New-FakeWebResponse -Json '{"results":[{"id":"5","key":"HOTH","name":"Hoth"}],"_links":{}}' }
+                    "/spaces/5" { New-FakeWebResponse -Json '{"id":"5","key":"HOTH","name":"Hoth"}' }
+                    "/pages/42" { New-FakeWebResponse -Json $pageJson }
+                    "/pages/42/ancestors" { New-FakeWebResponse -Json '{"results":[{"id":"10","type":"page"},{"id":"11","type":"page"}],"_links":{}}' }
+                    "/pages" { New-FakeWebResponse -Json ('{"results":[' + $pageJson.Replace(',"base":"https://tenant.atlassian.net/wiki"', '') + '],"_links":{"base":"https://tenant.atlassian.net/wiki"}}') }
+                    default { throw "Unexpected path: $path" }
+                }
+            }
+        }
+
+        It "returns a page by ID with its space and all ancestors" {
+            $result = Get-Page -ApiUri $apiUri -PageID 42
+
+            $result.ID | Should -Be 42
+            $result.Body | Should -Be "<p>Hi</p>"
+            $result.Space.ToString() | Should -Be "[HOTH] Hoth"
+            $result.Ancestors.ID | Should -Be @(10, 11)
+            $result.Version.Number | Should -Be 3
+            $result.Version.When.ToUniversalTime().ToString("s") | Should -Be "2026-12-28T01:02:03"
+            $result.Version.By.UserKey | Should -Be "abc"
+            $result.URL | Should -Be "https://tenant.atlassian.net/wiki/spaces/HOTH/pages/42"
+            $result.ShortURL | Should -Be "https://tenant.atlassian.net/wiki/x/Kg"
+        }
+
+        It "returns pages that do not share their space" {
+            $result = Get-Page -ApiUri $apiUri -PageID 42, 42
+            $result[0].Space.Key = "ENDOR"
+
+            $result[1].Space.Key | Should -Be "HOTH"
+        }
+
+        It "returns the pages of a space with their direct parent" {
+            $result = Get-Page -ApiUri $apiUri -SpaceKey "HOTH" -Title "echo*"
+
+            $result.ID | Should -Be 42
+            $result.Space.Name | Should -Be "Hoth"
+            $result.Ancestors.ID | Should -Be 11
+            $result.URL | Should -Be "https://tenant.atlassian.net/wiki/spaces/HOTH/pages/42"
+            Should -Invoke -CommandName Invoke-WebRequest -ModuleName ConfluencePS -Exactly -Times 1 -Scope It -ParameterFilter {
+                "$Uri" -match '/pages\?' -and "$Uri" -match 'space-id=5' -and "$Uri" -match 'body-format=storage' -and "$Uri" -match 'status=current'
+            }
+            Should -Invoke -CommandName Invoke-WebRequest -ModuleName ConfluencePS -Exactly -Times 2 -Scope It
+        }
+
+        It "does not request pages when the space is unknown" {
+            Mock Get-Space -ModuleName ConfluencePS {}
+
+            Get-Page -ApiUri $apiUri -SpaceKey "MISSING" | Should -BeNullOrEmpty
+            { Get-Page -ApiUri $apiUri -Space ([ConfluencePS.Space]::new()) } | Should -Throw "The space has no key."
+
+            Should -Invoke -CommandName Invoke-WebRequest -ModuleName ConfluencePS -Exactly -Times 0 -Scope It
         }
     }
 }

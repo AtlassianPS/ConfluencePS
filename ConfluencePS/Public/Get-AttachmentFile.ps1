@@ -47,15 +47,7 @@
     BEGIN {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function started"
 
-        $serverInfoParameters = Copy-CommonParameter -InputObject $PSBoundParameters
-        try {
-            $serverInfo = Get-ServerInformation @serverInfoParameters -ApiUri $ApiUri -ErrorAction Stop
-        }
-        catch {
-            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Server information unavailable; preserving attachment download URLs"
-            $serverInfo = $null
-        }
-        $isCloudApi = $serverInfo.DeploymentType -eq 'Cloud'
+        $isCloudApi = [bool](Resolve-CloudApiUri -ApiUri $ApiUri)
     }
 
     PROCESS {

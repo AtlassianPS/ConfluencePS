@@ -46,6 +46,21 @@
         if ($PromptCredentials) {
             $Credential = (Get-Credential)
         }
+
+        if ($BaseURi) {
+            $gatewayUri = Resolve-CloudGatewayUri -BaseUri $BaseURi
+            if ($gatewayUri) {
+                $BaseURi = $gatewayUri
+
+                # Cloud has no personal access tokens; one that is stored for a Data Center must not go to the gateway
+                $PersonalAccessToken = $null
+                foreach ($defaultValues in $script:PSDefaultParameterValues, $global:PSDefaultParameterValues) {
+                    foreach ($command in $moduleCommands) {
+                        $defaultValues.Remove("${command}:PersonalAccessToken")
+                    }
+                }
+            }
+        }
     }
 
     PROCESS {

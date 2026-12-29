@@ -23,6 +23,9 @@
                             if ($_.space) {
                                 ConvertTo-Space $_.space
                             }
+                            elseif ($_.spaceId) {
+                                [ConfluencePS.Space]@{ Id = $_.spaceId }
+                            }
                             else { $null }
                         }
                     },
@@ -37,6 +40,9 @@
                     @{Name = "ancestors"; Expression = {
                             if ($_.ancestors) {
                                 ConvertTo-PageAncestor $_.ancestors
+                            }
+                            elseif ($_.parentId) {
+                                [ConfluencePS.Page]@{ ID = $_.parentId }
                             }
                             else { $null }
                         }
